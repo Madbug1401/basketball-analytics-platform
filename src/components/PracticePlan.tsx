@@ -8,6 +8,8 @@ import { useSeason } from "@/lib/season";
 import { suggestions } from "@/lib/planner";
 import { FOCUS_LABEL, type Agenda, type PlanItem, type Practice } from "@/lib/types";
 import { t } from "@/lib/i18n";
+import { isDiagram } from "@/lib/diagram";
+import { DrillAnimationModal } from "./DrillAnimation";
 
 /** The plan of one practice (stored in its agenda row): exercises with minutes, reorderable. */
 export function PracticePlan({ practice }: { practice: Practice }) {
@@ -16,6 +18,7 @@ export function PracticePlan({ practice }: { practice: Practice }) {
   const s = useSeason(practice.teamId);
   const [pick, setPick] = useState("");
   const [custom, setCustom] = useState({ name: "", minutes: "10" });
+  const [showing, setShowing] = useState<string | null>(null);
   if (info === undefined && drills === undefined) return null;
 
   const plan = info?.plan ?? [];
@@ -62,6 +65,9 @@ export function PracticePlan({ practice }: { practice: Practice }) {
               <div className="truncate text-sm font-medium">{p.name}</div>
               {p.focus?.length ? <div className="truncate text-[11px] text-muted">{p.focus.map((f) => t(FOCUS_LABEL[f])).join(" · ")}</div> : null}
             </div>
+            {(() => { const dr = p.drillId ? drills?.find((x) => x.id === p.drillId) : undefined; return dr && isDiagram(dr.diagram)
+              ? <button className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-brand hover:bg-brand/10" onClick={() => setShowing(dr.id)} aria-label={t("Ver animação de {name}", { name: dr.name })}>▶</button>
+              : null; })()}
             <input className="input w-16 px-2 py-1 text-center" inputMode="numeric" aria-label={t("Minutos")} value={p.minutes}
               onChange={(e) => save(plan.map((x, j) => (j === i ? { ...x, minutes: Number(e.target.value) || 0 } : x)))} />
             <div className="flex shrink-0">
@@ -97,6 +103,7 @@ export function PracticePlan({ practice }: { practice: Practice }) {
           <button className="btn" onClick={addCustom} aria-label={t("Adicionar")}>+</button>
         </div>
       </div>
+      {(() => { const dr = drills?.find((x) => x.id === showing); return dr && isDiagram(dr.diagram) ? <DrillAnimationModal d={dr.diagram} title={dr.name} onClose={() => setShowing(null)} /> : null; })()}
       <p className="mt-2 text-xs text-muted">
         {drills?.length ? "" : `${t("A biblioteca está vazia.")} `}
         <Link href="/treinos/exercicios" className="text-brand">{t("Gerir exercícios →")}</Link>

@@ -24,7 +24,7 @@ Precisas do Node 20 ou mais recente.
 
 Para gerar outra variação: `node scripts/gerar-dados-teste.mjs dados-teste/outra.json 42 2026-10-15` (seed e "hoje").
 
-## O que já faz (v0.10)
+## O que já faz (v0.11)
 
 | Área | Funcionalidades |
 |---|---|
@@ -38,6 +38,7 @@ Para gerar outra variação: `node scripts/gerar-dados-teste.mjs dados-teste/out
 | **Partilhar** | Imagem do jogo (1080×1350) com resultado, parciais, líderes e box score para WhatsApp/Instagram · resumo em texto |
 | **Agenda** | Treinos e jogos com hora, concentração e local · convocatória (rascunho/publicada) · cada jogador responde "vou / talvez / não posso" com nota · resumo de quem vem · mensagem pronta para o WhatsApp · respostas visíveis na folha de presenças |
 | **Feedback** | O treinador envia a um jogador uma nota com a jogada do vídeo (botão ➤ no registo) · o jogador vê a jogada no telemóvel (YouTube/link) e fica marcado como "visto" |
+| **Animações dos exercícios** | Cada exercício pode ter um campo animado (meio campo ou campo inteiro) com atacantes, defensores, treinador, cones e bola · passos com deslocamentos (retos ou em curva), drible, passe, bloqueio e lançamento, deduzidos do que muda entre passos · editor: arrastar peças, escolher quem tem a bola, nota por passo · 15 exemplos prontos (5 lançamentos, Mikan, box-out, estrela, pick & roll, shell drill, 3x2, pressão, T-test…) · ▶ no cartão do exercício e no plano do treino |
 | **Planeador de treinos** | Biblioteca de exercícios (16 de base) · plano de cada treino com minutos · sugestões a partir dos jogos (perdas, lances livres, ressalto, pressão…) · tempo por área na época |
 | **Scouting** | Notas e jogadores a vigiar por adversário · chaves do jogo automáticas · relatório pré-jogo em imagem/texto |
 | **Quintetos** | Saldo por 100 posses de quintetos, duplas e trios · equipa com/sem cada jogador · gestão de minutos com alertas de carga |

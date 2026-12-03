@@ -6,7 +6,11 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db, uid } from "@/lib/db";
 import { useTeam } from "@/lib/team";
 import { useSeason } from "@/lib/season";
-import { BASE_DRILLS, suggestions } from "@/lib/planner";
+import { BASE_DRILLS, baseDrillsWithDiagrams, suggestions } from "@/lib/planner";
+import { exampleForDrill } from "@/lib/diagramExamples";
+import { isDiagram, type DrillDiagram } from "@/lib/diagram";
+import { DiagramFrame, DrillAnimationModal } from "@/components/DrillAnimation";
+import { DiagramEditor } from "@/components/DiagramEditor";
 import { FOCUS_LABEL, type Drill, type DrillFocus } from "@/lib/types";
 import { StaffOnly } from "@/components/Guard";
 import { ask } from "@/components/Dialog";
@@ -24,13 +28,14 @@ function Drills() {
   const drills = useLiveQuery(() => (team ? db.drills.where("teamId").equals(team.id).sortBy("name") : []), [team?.id]);
   const [filter, setFilter] = useState<DrillFocus | "all">("all");
   const [editing, setEditing] = useState<Drill | "new" | null>(null);
+  const [showing, setShowing] = useState<Drill | null>(null);
   if (!team || !drills) return null;
 
   const sugg = s ? suggestions(s) : [];
   const shown = drills.filter((d) => filter === "all" || d.focus.includes(filter));
   const seed = async () => {
     const now = Date.now();
-    await db.drills.bulkAdd(BASE_DRILLS.map((d, i) => ({ ...d, id: uid(), teamId: team.id, createdAt: now + i })));
+    await db.drills.bulkAdd(baseDrillsWithDiagrams().map((d, i) => ({ ...d, id: uid(), teamId: team.id, createdAt: now + i })));
   };
 
   return (
@@ -77,6 +82,15 @@ function Drills() {
               {d.minutes ? <span className="shrink-0 rounded bg-panel-2 px-2 py-0.5 font-mono text-xs">{d.minutes}′</span> : null}
             </div>
             <div className="flex flex-wrap gap-1">{d.focus.map((f) => <span key={f} className="rounded-full bg-panel-2 px-2 py-0.5 text-[11px] text-muted">{t(FOCUS_LABEL[f])}</span>)}</div>
+            {isDiagram(d.diagram) ? (
+              <button type="button" className="group relative mt-1 overflow-hidden rounded-lg border border-line" onClick={() => setShowing(d)} aria-label={t("Ver animação de {name}", { name: d.name })}>
+                <DiagramFrame d={d.diagram} step={0} className={d.diagram.court === "full" ? "" : "max-h-56"} />
+                <span className="absolute inset-0 bg-black/0 transition group-hover:bg-black/20" />
+                <span className="absolute bottom-2 right-2 grid h-10 w-10 place-items-center rounded-full bg-brand text-base text-black shadow-lg">▶</span>
+              </button>
+            ) : exampleForDrill(d.name) ? (
+              <button type="button" className="tap self-start text-xs text-brand" onClick={() => db.drills.update(d.id, { diagram: exampleForDrill(d.name) })}>{t("+ Usar a animação de exemplo")}</button>
+            ) : null}
             {d.description && <p className="text-sm text-muted">{d.description}</p>}
             <div className="mt-auto flex justify-end gap-3 pt-1 text-xs">
               <button className="tap -my-2 text-brand" onClick={() => { setEditing(d); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t("Editar")}</button>
@@ -85,6 +99,7 @@ function Drills() {
           </div>
         ))}
       </div>
+      {showing && isDiagram(showing.diagram) && <DrillAnimationModal d={showing.diagram} title={showing.name} onClose={() => setShowing(null)} />}
       {drills.length === 0 && (
         <div className="card p-8 text-center text-sm text-muted">
           <p>{t("Ainda sem exercícios.")}</p>
@@ -98,12 +113,14 @@ function Drills() {
 
 function DrillForm({ teamId, initial, onDone }: { teamId: string; initial?: Drill; onDone: () => void }) {
   const [f, setF] = useState({ name: initial?.name ?? "", minutes: String(initial?.minutes ?? 10), description: initial?.description ?? "", focus: initial?.focus ?? [] as DrillFocus[] });
+  const [diagram, setDiagram] = useState<DrillDiagram | undefined>(isDiagram(initial?.diagram) ? initial!.diagram : undefined);
+  const [anim, setAnim] = useState(!!diagram);
   const [err, setErr] = useState("");
   const toggle = (x: DrillFocus) => setF({ ...f, focus: f.focus.includes(x) ? f.focus.filter((y) => y !== x) : [...f.focus, x] });
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!f.name.trim()) return setErr(t("Dá um nome ao exercício."));
-    await db.drills.put({ id: initial?.id ?? uid(), teamId, name: f.name.trim(), minutes: Number(f.minutes) || undefined, description: f.description.trim() || undefined, focus: f.focus, createdAt: initial?.createdAt ?? Date.now() });
+    await db.drills.put({ id: initial?.id ?? uid(), teamId, name: f.name.trim(), minutes: Number(f.minutes) || undefined, description: f.description.trim() || undefined, focus: f.focus, diagram: diagram && diagram.pieces.length ? diagram : undefined, createdAt: initial?.createdAt ?? Date.now() });
     onDone();
   };
   return (
@@ -122,6 +139,13 @@ function DrillForm({ teamId, initial, onDone }: { teamId: string; initial?: Dril
         </div>
       </div>
       <div><label className="label">{t("Descrição")}</label><textarea className="input" rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
+      <div className="rounded-lg border border-line p-3">
+        <button type="button" className="tap flex w-full items-center justify-between text-left text-sm font-semibold" onClick={() => setAnim(!anim)} aria-expanded={anim}>
+          <span>{anim ? "▾" : "▸"} {t("Animação")}</span>
+          <span className="text-xs font-normal text-muted">{diagram?.pieces.length ? (diagram.steps.length === 2 ? t("{n} passo", { n: 1 }) : t("{n} passos", { n: diagram.steps.length - 1 })) : t("Opcional")}</span>
+        </button>
+        {anim && <div className="mt-3"><DiagramEditor value={diagram} onChange={setDiagram} /></div>}
+      </div>
       {err && <p className="text-sm text-bad">{err}</p>}
       <div className="flex gap-2"><button className="btn btn-primary flex-1">{t("Guardar")}</button><button type="button" className="btn" onClick={onDone}>{t("Cancelar")}</button></div>
     </form>

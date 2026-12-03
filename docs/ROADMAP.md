@@ -79,6 +79,12 @@
 - [x] Atlas e apresentação à direção também em PT · EN · FR
 - [ ] Traduzir os 16 exercícios base (hoje são criados em português, como dados da equipa)
 
+## v0.11 — Animações dos exercícios
+- [x] Campo animado por exercício (meio campo / campo inteiro): peças, bola, passos, curvas, drible, passe, bloqueio, lançamento
+- [x] Editor com arrastar, pré-visualização e notas por passo; reproduzir no cartão do exercício e no plano do treino
+- [x] 15 animações de exemplo, 14 ligadas aos exercícios base ("+ Usar a animação de exemplo")
+- [ ] Biblioteca física (categorias, prescrição séries × reps) · modo treino ao vivo
+
 ## Fase 3: vídeo
 - [x] Clips/playlist: "todos os turnovers do #7" → sequência de jogadas (v0.2)
 - [x] Marcadores e notas no vídeo (v0.6)

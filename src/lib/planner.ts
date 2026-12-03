@@ -2,6 +2,7 @@ import type { SeasonData } from "./season";
 import { reb, tagStats } from "./stats";
 import type { Agenda, Drill, DrillFocus, GameEvent } from "./types";
 import { t } from "./i18n";
+import { exampleForDrill } from "./diagramExamples";
 
 /** Starter drill library (the coach can edit, delete or add their own). */
 export const BASE_DRILLS: Omit<Drill, "id" | "teamId" | "createdAt">[] = [
@@ -22,6 +23,9 @@ export const BASE_DRILLS: Omit<Drill, "id" | "teamId" | "createdAt">[] = [
   { name: "Circuito de agilidade e deslocamentos", focus: ["fisico", "defesa"], minutes: 10, description: "Escada, cones, deslocamentos defensivos laterais e sprints curtos." },
   { name: "Sistemas de ataque (walk-through)", focus: ["tatica"], minutes: 10, description: "Rever as jogadas da equipa a meio-gás, depois 5x0 a ritmo de jogo." },
 ];
+
+/** Base drills with their example animation (when there is one). */
+export const baseDrillsWithDiagrams = () => BASE_DRILLS.map((d) => ({ ...d, diagram: exampleForDrill(d.name) }));
 
 export interface Suggestion { focus: DrillFocus; reason: string }
 

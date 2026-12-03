@@ -93,6 +93,7 @@ Quando uma versão nova traz tabelas novas, há um ficheiro em `supabase/migrati
 | `2026-09-27-v07.sql` | Rotação planeada (`agenda.rotation`), relatório individual (`feedback.report`), carga e disponibilidade (`wellness`, o jogador escreve as suas) e notificações push (`push_subs`, `push_targets`, `push_drop`) |
 | `2026-09-28-v08-fisico.sql` | Perfil físico (`measurements`: staff regista; o jogador vê as suas, exceto o peso) e ligação ao escalão anterior (`players.prev_id`) |
 | `2026-09-28-v09-apagados.sql` | O que foi apagado não volta: um dispositivo que ainda não sabia do apagão não consegue recriar um jogo, treino, atleta ou evento (`skip_deleted`) |
+| `2026-12-03-v11-animacoes.sql` | Animação de cada exercício (`drills.diagram`) |
 
 Uma instalação nova só precisa do `schema.sql` (já inclui tudo).
 

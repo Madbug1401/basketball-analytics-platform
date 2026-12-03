@@ -1,3 +1,4 @@
+import type { DrillDiagram } from "./diagram";
 // Domain model. Everything is keyed by teamId so the app is multi-team from day one.
 // The source of truth for games is the event log (GameEvent); all stats are derived.
 
@@ -284,6 +285,8 @@ export interface Drill {
   focus: DrillFocus[];
   minutes?: number;
   description?: string;
+  /** animated diagram of the drill (see lib/diagram.ts) */
+  diagram?: DrillDiagram;
   createdAt: number;
 }
 

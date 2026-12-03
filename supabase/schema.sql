@@ -218,9 +218,11 @@ create table if not exists public.drills (
   focus jsonb,
   minutes smallint,
   description text,
+  diagram jsonb,
   created_at bigint not null default 0,
   updated_at timestamptz not null default now()
 );
+alter table public.drills add column if not exists diagram jsonb;
 create index if not exists drills_team on public.drills(team_id, updated_at);
 
 -- notas de scouting por adversário

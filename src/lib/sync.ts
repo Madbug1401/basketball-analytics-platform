@@ -18,7 +18,7 @@ const COLUMNS: Record<SyncedTable, string[]> = {
   rsvps: ["id", "teamId", "refId", "playerId", "status", "note", "answeredAt"],
   feedback: ["id", "teamId", "playerId", "gameId", "clipStart", "clipEnd", "eventIds", "text", "author", "report", "createdAt"],
   seen: ["id", "teamId", "playerId", "seenAt"],
-  drills: ["id", "teamId", "name", "focus", "minutes", "description", "createdAt"],
+  drills: ["id", "teamId", "name", "focus", "minutes", "description", "diagram", "createdAt"],
   scouting: ["id", "teamId", "name", "notes", "keyPlayers", "editedAt"],
   notes: ["id", "teamId", "gameId", "videoTs", "period", "text", "author", "createdAt"],
   wellness: ["id", "teamId", "playerId", "kind", "refId", "date", "rpe", "minutes", "status", "note", "answeredAt"],
