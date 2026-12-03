@@ -180,6 +180,10 @@ export interface Rsvp {
   playerId: ID;
   status: RsvpStatus;
   note?: string;
+  /** the player's rating of the practice, 1–5 */
+  rating?: number;
+  /** what the player would like to improve (only staff and the player see it) */
+  comment?: string;
   answeredAt: number;
 }
 
@@ -257,6 +261,10 @@ export interface Wellness {
   minutes?: number;
   status?: Availability;
   note?: string;
+  /** the player's rating of the practice, 1–5 */
+  rating?: number;
+  /** what the player would like to improve (only staff and the player see it) */
+  comment?: string;
   answeredAt: number;
 }
 
@@ -270,10 +278,10 @@ export interface Seen {
 
 /* ---------- practice planning ---------- */
 
-export type DrillFocus = "lancamento" | "ll" | "passe" | "tov" | "ressalto" | "defesa" | "transicao" | "pressao" | "zona" | "pnr" | "fisico" | "tatica";
+export type DrillFocus = "lancamento" | "finalizacao" | "drible" | "ll" | "passe" | "tov" | "ressalto" | "defesa" | "transicao" | "pressao" | "zona" | "pnr" | "fisico" | "tatica";
 
 export const FOCUS_LABEL: Record<DrillFocus, string> = {
-  lancamento: L("Lançamento|área"), ll: L("Lances livres"), passe: L("Passe"), tov: L("Perdas de bola"), ressalto: L("Ressalto|área"),
+  lancamento: L("Lançamento|área"), finalizacao: L("Finalização"), drible: L("Drible"), ll: L("Lances livres"), passe: L("Passe"), tov: L("Perdas de bola"), ressalto: L("Ressalto|área"),
   defesa: L("Defesa"), transicao: L("Transição"), pressao: L("Contra pressão"), zona: L("Contra zona"), pnr: L("Pick & roll"),
   fisico: L("Físico"), tatica: L("Tática / sistemas"),
 };
@@ -290,12 +298,18 @@ export interface Drill {
   createdAt: number;
 }
 
+export type PlanStatus = "started" | "done" | "skipped";
+
 export interface PlanItem {
   drillId?: ID;
   name: string;
   minutes: number;
   focus?: DrillFocus[];
   note?: string;
+  /** what happened during the practice (no status = still to do) */
+  status?: PlanStatus;
+  /** why it was skipped or changed */
+  reason?: string;
 }
 
 /* ---------- scouting ---------- */

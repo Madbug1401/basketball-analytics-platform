@@ -85,6 +85,15 @@
 - [x] 15 animações de exemplo, 14 ligadas aos exercícios base ("+ Usar a animação de exemplo")
 - [ ] Biblioteca física (categorias, prescrição séries × reps) · modo treino ao vivo
 
+## v0.12 — Feedback do ABC (uso real)
+- [x] PC vs telemóvel: menu "Mais ▾" quando os itens não cabem; equipas com o mesmo nome distinguidas no seletor (nº de jogadores e data); ✎ dos eventos sempre visível no PC
+- [x] Ordenar o Plantel e todas as colunas das estatísticas (faltas no fim; "Ordenar por" no telemóvel)
+- [x] Categorias Finalização e Drible; filtro por categoria ao montar o plano
+- [x] Registo do treino realizado: iniciado / concluído / não realizado com motivo; previsto vs realizado
+- [x] Editar e apagar nas listas de Agenda, Jogos e Treinos com confirmação detalhada; resumo semanal
+- [x] Avaliação do treino pelos jogadores (nota 1–5 e "o que melhorar")
+- [ ] Duração real, pausas e cronómetro por exercício · várias posições por jogador
+
 ## Fase 3: vídeo
 - [x] Clips/playlist: "todos os turnovers do #7" → sequência de jogadas (v0.2)
 - [x] Marcadores e notas no vídeo (v0.6)

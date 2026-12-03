@@ -115,6 +115,15 @@ export function saveSession(teamId: ID, playerId: ID, s: Session, rpe: number) {
   return db.wellness.put({ id: sessionId(s.id, playerId), teamId, playerId, kind: "session", refId: s.id, date: s.date, rpe, minutes: s.minutes, answeredAt: Date.now() });
 }
 
+/** The player's rating (1–5) and comment on a practice they already rated for effort. */
+export function saveRating(sessionRowId: ID, rating: number | undefined, comment: string | undefined) {
+  return db.wellness.update(sessionRowId, { rating, comment: comment?.trim() || undefined });
+}
+
+export const RATING_LABEL: Record<number, string> = {
+  1: L("Mau"), 2: L("Fraco"), 3: L("Razoável"), 4: L("Bom"), 5: L("Excelente"),
+};
+
 export function saveStatus(teamId: ID, playerId: ID, status: Availability, note?: string) {
   return db.wellness.put({ id: statusId(playerId), teamId, playerId, kind: "status", date: today(), status, note: note || undefined, answeredAt: Date.now() });
 }

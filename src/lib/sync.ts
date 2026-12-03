@@ -15,13 +15,13 @@ const COLUMNS: Record<SyncedTable, string[]> = {
   events: ["id", "teamId", "gameId", "side", "playerId", "type", "period", "videoTs", "x", "y", "meta", "createdAt"],
   goals: ["id", "teamId", "playerId", "metric", "target", "title", "dueDate", "active", "createdAt"],
   agenda: ["id", "teamId", "kind", "time", "meetTime", "location", "callup", "published", "plan", "note", "rotation"],
-  rsvps: ["id", "teamId", "refId", "playerId", "status", "note", "answeredAt"],
+  rsvps: ["id", "teamId", "refId", "playerId", "status", "note", "rating", "comment", "answeredAt"],
   feedback: ["id", "teamId", "playerId", "gameId", "clipStart", "clipEnd", "eventIds", "text", "author", "report", "createdAt"],
   seen: ["id", "teamId", "playerId", "seenAt"],
   drills: ["id", "teamId", "name", "focus", "minutes", "description", "diagram", "createdAt"],
   scouting: ["id", "teamId", "name", "notes", "keyPlayers", "editedAt"],
   notes: ["id", "teamId", "gameId", "videoTs", "period", "text", "author", "createdAt"],
-  wellness: ["id", "teamId", "playerId", "kind", "refId", "date", "rpe", "minutes", "status", "note", "answeredAt"],
+  wellness: ["id", "teamId", "playerId", "kind", "refId", "date", "rpe", "minutes", "status", "note", "rating", "comment", "answeredAt"],
   measurements: ["id", "teamId", "playerId", "type", "value", "date", "sessionId", "attempts", "base", "evaluator", "protocolOk", "notes", "fromTeam", "createdAt"],
 };
 // tables added after the first release: if the server hasn't been migrated yet, skip them

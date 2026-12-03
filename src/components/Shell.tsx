@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { TeamProvider, useTeam } from "@/lib/team";
 import { AuthProvider, useAccess, useAuth, ROLE_LABEL } from "@/lib/auth";
 import { db, importIntoTeam, uid } from "@/lib/db";
@@ -52,6 +53,11 @@ function Inner({ children }: { children: ReactNode }) {
   const { team, teams, loading, setTeamId } = useTeam();
   const access = useAccess(team?.id);
   const sync = useSyncExternalStore(syncStore.subscribe, syncStore.get, syncStore.get);
+  const playerCount = useLiveQuery(async () => {
+    const m = new Map<string, number>();
+    for (const p of await db.players.toArray()) if (p.active !== false) m.set(p.teamId, (m.get(p.teamId) ?? 0) + 1);
+    return m;
+  }, []);
   const compact = path.endsWith("/logger");
   const teamless = TEAMLESS.some((p) => path.startsWith(p));
   const [menu, setMenu] = useState(false);
@@ -86,13 +92,19 @@ function Inner({ children }: { children: ReactNode }) {
     ...(team ? nav : []),
     ...(profile?.isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
   ];
+  // several teams can share the same name (re-imports, tests): add the number of players so they can be told apart
+  const baseLabel = (tm: (typeof teams)[number]) => `${tm.name} ${tm.category ?? ""} ${tm.gender ?? ""} · ${tm.season ?? ""}`.replace(/\s+/g, " ").trim();
+  const dup = new Set(teams.map(baseLabel).filter((l, i, a) => a.indexOf(l) !== i));
+  const teamLabel = (tm: (typeof teams)[number]) => dup.has(baseLabel(tm))
+    ? `${baseLabel(tm)} — ${t("{n} jogadores", { n: playerCount?.get(tm.id) ?? 0 })}, ${t("criada a {d}", { d: new Date(tm.createdAt).toLocaleDateString(locale(), { day: "numeric", month: "short" }) })}`
+    : baseLabel(tm);
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const teamSelect = (cls: string) =>
     teams.length > 0 && (
       <select className={`input py-1.5 ${cls}`} value={team?.id} aria-label={t("Equipa")}
         onChange={(e) => { if (e.target.value === NEW_TEAM) { setMenu(false); setCreating(true); } else setTeamId(e.target.value); }}>
         {teams.map((tm) => (
-          <option key={tm.id} value={tm.id}>{tm.name} {tm.category} {tm.gender} · {tm.season}</option>
+          <option key={tm.id} value={tm.id}>{teamLabel(tm)}</option>
         ))}
         <option value={NEW_TEAM}>{t("+ Nova equipa…")}</option>
       </select>
@@ -112,14 +124,7 @@ function Inner({ children }: { children: ReactNode }) {
             <Ball /> <span className="hidden sm:inline">Courtside</span>
           </Link>
           {team && <span className="min-w-0 flex-1 truncate text-sm text-muted lg:hidden">{team.name} {team.category}</span>}
-          <nav className="hidden flex-1 gap-1 overflow-x-auto lg:flex">
-            {links.map((n) => (
-              <Link key={n.href} href={n.href}
-                className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${isActive(n.href) ? "bg-panel-2 text-fg" : n.href === "/admin" ? "text-brand hover:text-brand-2" : "text-muted hover:text-fg"}`}>
-                {t(n.label)}
-              </Link>
-            ))}
-          </nav>
+          <DesktopNav links={links} isActive={isActive} />
           {!team && <span className="flex-1" />}
           {teamSelect("hidden w-auto max-w-64 lg:block")}
           {mode === "cloud" && <SyncBadge />}
@@ -157,6 +162,60 @@ function Inner({ children }: { children: ReactNode }) {
 
       <main className={`mx-auto w-full min-w-0 flex-1 px-3 py-5 sm:px-4 sm:py-6 ${compact ? "py-3" : "max-w-7xl"}`}>{body}</main>
       {creating && <NewTeamDialog onClose={() => setCreating(false)} onCreated={(id) => { setTeamId(id); setCreating(false); }} />}
+    </div>
+  );
+}
+
+/** Desktop menu: the links that fit, the rest under "Mais ▾" (narrow screens, Windows zoom at 125 %…). */
+function DesktopNav({ links, isActive }: { links: NavItem[]; isActive: (href: string) => boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const measure = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(links.length);
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, close, moreRef);
+  const key = links.map((l) => l.href).join();
+  useEffect(() => {
+    const el = box.current, m = measure.current;
+    if (!el || !m) return;
+    const calc = () => {
+      const widths = [...m.children].map((c) => (c as HTMLElement).offsetWidth + 4);
+      const total = widths.reduce((a, b) => a + b, 0);
+      const avail = el.clientWidth;
+      if (total <= avail) { setFit(widths.length); return; }
+      let used = 84, n = 0; // room for "Mais ▾"
+      while (n < widths.length && used + widths[n] <= avail) used += widths[n++];
+      setFit(Math.max(1, n));
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [key]);
+  const cls = (n: NavItem) => `whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${isActive(n.href) ? "bg-panel-2 text-fg" : n.href === "/admin" ? "text-brand hover:text-brand-2" : "text-muted hover:text-fg"}`;
+  const shown = links.slice(0, fit), rest = links.slice(fit);
+  return (
+    <div ref={box} className="relative hidden min-w-0 flex-1 lg:block">
+      <div ref={measure} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 flex gap-1">
+        {links.map((n) => <span key={n.href} className={cls(n)}>{t(n.label)}</span>)}
+      </div>
+      <nav className="flex items-center gap-1">
+        {shown.map((n) => <Link key={n.href} href={n.href} className={cls(n)}>{t(n.label)}</Link>)}
+        {rest.length > 0 && (
+          <div ref={moreRef} className="relative">
+            <button className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${rest.some((n) => isActive(n.href)) ? "bg-panel-2 text-fg" : "text-muted hover:text-fg"}`}
+              aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>
+              {(() => { const a = rest.find((n) => isActive(n.href)); return a ? t(a.label) : t("Mais"); })()} ▾
+            </button>
+            {open && (
+              <div role="menu" className="absolute left-0 top-full z-40 mt-1 grid min-w-44 gap-0.5 rounded-lg border border-line bg-panel p-1 shadow-xl">
+                {rest.map((n) => <Link key={n.href} role="menuitem" href={n.href} onClick={close} className={`${cls(n)} py-2`}>{t(n.label)}</Link>)}
+              </div>
+            )}
+          </div>
+        )}
+      </nav>
     </div>
   );
 }

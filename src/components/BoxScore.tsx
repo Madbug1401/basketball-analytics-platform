@@ -4,6 +4,9 @@ import Link from "next/link";
 import type { ID, Player } from "@/lib/types";
 import { eff, fmtMin, fmtPct, reb, type Line } from "@/lib/stats";
 import { t } from "@/lib/i18n";
+import { SortNote, SortPicker, SortTh, useSort, type SortCol } from "./Sortable";
+
+type Row = { p: Player; l: Line };
 
 export function BoxTable({
   rows,
@@ -14,6 +17,32 @@ export function BoxTable({
   total?: Line;
   perGame?: boolean;
 }) {
+  const per = (l: Line, v: number) => (perGame ? (l.gp ? v / l.gp : null) : v);
+  const pct = (m: number, a: number) => (a ? m / a : null);
+  const cols: SortCol<Row>[] = [
+    { key: "name", label: t("Nome"), value: (r) => r.p.name },
+    ...(perGame ? [{ key: "gp", label: t("Jogos"), value: (r: Row) => r.l.gp, desc: true }] : []),
+    { key: "min", label: t("MIN"), value: (r) => (r.l.min ? per(r.l, r.l.min) : null), desc: true },
+    { key: "pts", label: t("PTS"), value: (r) => per(r.l, r.l.pts), desc: true },
+    { key: "fg", label: t("LC"), value: (r) => per(r.l, r.l.fgm), desc: true },
+    { key: "fgp", label: `${t("LC")} %`, value: (r) => pct(r.l.fgm, r.l.fga), desc: true },
+    { key: "p3", label: t("3P"), value: (r) => per(r.l, r.l.p3m), desc: true },
+    { key: "p3p", label: `${t("3P")} %`, value: (r) => pct(r.l.p3m, r.l.p3a), desc: true },
+    { key: "ft", label: t("LL"), value: (r) => per(r.l, r.l.ftm), desc: true },
+    { key: "ftp", label: `${t("LL")} %`, value: (r) => pct(r.l.ftm, r.l.fta), desc: true },
+    { key: "oreb", label: t("RO"), value: (r) => per(r.l, r.l.oreb), desc: true },
+    { key: "dreb", label: t("RD"), value: (r) => per(r.l, r.l.dreb), desc: true },
+    { key: "reb", label: t("RT"), value: (r) => per(r.l, reb(r.l)), desc: true },
+    { key: "ast", label: t("AST"), value: (r) => per(r.l, r.l.ast), desc: true },
+    { key: "stl", label: t("ROU"), value: (r) => per(r.l, r.l.stl), desc: true },
+    { key: "blk", label: t("DES"), value: (r) => per(r.l, r.l.blk), desc: true },
+    { key: "tov", label: t("PB"), value: (r) => per(r.l, r.l.tov), desc: true },
+    { key: "pf", label: t("F"), value: (r) => per(r.l, r.l.pf), desc: true },
+    { key: "pm", label: "+/-", value: (r) => per(r.l, r.l.pm), desc: true },
+    { key: "eff", label: t("EF"), value: (r) => per(r.l, eff(r.l)), desc: true },
+  ];
+  const sort = useSort(cols);
+  const c = (k: string) => cols.find((x) => x.key === k)!;
   const f = (v: number, gp: number) => (perGame ? (gp ? (v / gp).toFixed(1) : "–") : String(v));
   const cells = (l: Line, gp: number) => (
     <>
@@ -40,15 +69,19 @@ export function BoxTable({
   );
   return (
     <div className="card overflow-x-auto">
+      <div className="flex items-center gap-2 border-b border-line px-3 py-2 sm:hidden"><SortPicker cols={cols} sort={sort} className="w-full" /></div>
+      {sort.s && <div className="hidden border-b border-line px-3 py-1.5 sm:block"><SortNote cols={cols} sort={sort} /></div>}
       <table className="tbl">
         <thead>
           <tr>
-            <th>{t("Jogador")}</th>{perGame && <th>{t("J")}</th>}<th title={t("Minutos estimados pelo tempo de vídeo")}>{t("MIN")}</th><th>{t("PTS")}</th><th>{t("LC")}</th><th>%</th><th>{t("3P")}</th><th>%</th><th>{t("LL")}</th><th>%</th>
-            <th>{t("RO")}</th><th>{t("RD")}</th><th>{t("RT")}</th><th>{t("AST")}</th><th>{t("ROU")}</th><th>{t("DES")}</th><th>{t("PB")}</th><th>{t("F")}</th><th>+/-</th><th>{t("EF")}</th>
+            <SortTh col={c("name")} sort={sort}>{t("Jogador")}</SortTh>{perGame && <SortTh col={c("gp")} sort={sort}>{t("J")}</SortTh>}
+            <SortTh col={c("min")} sort={sort} title={t("Minutos estimados pelo tempo de vídeo")} />
+            {["pts", "fg", "fgp", "p3", "p3p", "ft", "ftp", "oreb", "dreb", "reb", "ast", "stl", "blk", "tov", "pf", "pm", "eff"].map((k) =>
+              <SortTh key={k} col={c(k)} sort={sort}>{k.endsWith("p") && k !== "pm" ? "%" : undefined}</SortTh>)}
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ p, l }) => (
+          {sort.apply(rows).map(({ p, l }) => (
             <tr key={p.id}>
               <td className="whitespace-nowrap">
                 <Link href={`/jogadores/${p.id}`} className="-my-1 inline-block py-1 hover:text-brand pointer-coarse:py-2">

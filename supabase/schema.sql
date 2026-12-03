@@ -263,9 +263,13 @@ create table if not exists public.wellness (
   minutes smallint,
   status text check (status in ('ok','limited','out')),
   note text,
+  rating smallint check (rating between 1 and 5),
+  comment text,
   answered_at bigint not null default 0,
   updated_at timestamptz not null default now()
 );
+alter table public.wellness add column if not exists rating smallint check (rating between 1 and 5);
+alter table public.wellness add column if not exists comment text;
 create index if not exists wellness_team on public.wellness(team_id, updated_at);
 
 -- perfil físico: medições e testes (histórico, nunca se sobrescreve)

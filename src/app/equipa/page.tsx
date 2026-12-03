@@ -11,6 +11,7 @@ import { useTeamMembers } from "@/lib/members";
 import { InviteDialog } from "@/components/InviteDialog";
 import { POSITIONS, type Player, type Position, type Team } from "@/lib/types";
 import { t } from "@/lib/i18n";
+import { SortNote, SortPicker, SortTh, useSort, type SortCol } from "@/components/Sortable";
 
 type Draft = { name: string; number: string; position: Position; birthYear: string; heightCm: string; notes: string };
 const blank: Draft = { name: "", number: "", position: "", birthYear: "", heightCm: "", notes: "" };
@@ -33,6 +34,15 @@ export default function RosterPage() {
   // teams this user can add players to (staff there)
   const otherTeams = teams.filter((tm) => tm.id !== team?.id && (mode === "local" || profile?.isAdmin || memberships.some((m) => m.teamId === tm.id && m.role !== "player")));
 
+  const cols: SortCol<Player>[] = [
+    { key: "name", label: t("Nome"), value: (p) => p.name },
+    { key: "number", label: t("Número"), value: (p) => p.number },
+    { key: "position", label: t("Posição"), value: (p) => (p.position ? POSITIONS.indexOf(p.position) : null) },
+    { key: "birthYear", label: t("Ano de nascimento"), value: (p) => p.birthYear ?? null, desc: true },
+    { key: "height", label: t("Altura"), value: (p) => p.heightCm ?? null, desc: true },
+  ];
+  const sort = useSort(cols);
+  const col = (k: string) => cols.find((c) => c.key === k)!;
   if (!team || !players) return null;
 
   const taken = players.some((p) => p.active && String(p.number) === draft.number && p.id !== editing);
@@ -67,7 +77,7 @@ export default function RosterPage() {
     });
   };
 
-  const list = players.filter((p) => showInactive || p.active);
+  const list = sort.apply(players.filter((p) => showInactive || p.active));
 
   return (
     <div className={`grid gap-6 ${access.canEdit ? "lg:grid-cols-[1fr_340px]" : ""}`}>
@@ -81,11 +91,19 @@ export default function RosterPage() {
             <input type="checkbox" className="h-4 w-4" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> {t("Mostrar inativos")}
           </label>
         </div>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <SortPicker cols={cols} sort={sort} className="w-full sm:hidden" />
+          <span className="hidden sm:inline"><SortNote cols={cols} sort={sort} /></span>
+        </div>
         <div className="card overflow-x-auto">
           <table className="tbl">
             <thead>
               <tr>
-                <th>{t("Jogador")}</th><th>{t("Pos")}</th><th>{t("Ano")}</th><th>{t("Altura")}</th><th></th>
+                <SortTh col={col("name")} sort={sort}>{t("Jogador")}</SortTh>
+                <SortTh col={col("position")} sort={sort}>{t("Pos")}</SortTh>
+                <SortTh col={col("birthYear")} sort={sort} title={t("Ano de nascimento")}>{t("Ano")}</SortTh>
+                <SortTh col={col("height")} sort={sort}>{t("Altura")}</SortTh>
+                <th></th>
               </tr>
             </thead>
             <tbody>

@@ -8,7 +8,8 @@ import { exampleForDrill } from "./diagramExamples";
 export const BASE_DRILLS: Omit<Drill, "id" | "teamId" | "createdAt">[] = [
   { name: "Lançamento em 5 posições", focus: ["lancamento"], minutes: 12, description: "Pares, 1 bola. 5 lançamentos por posição (cantos, 45º, frente), troca ao fim de cada posição. Contar convertidos." },
   { name: "Lances livres com fadiga", focus: ["ll"], minutes: 10, description: "Sprint campo inteiro e 2 lances livres. Objetivo por série (ex.: 7/10). Simula o fim de jogo." },
-  { name: "Mikan e finalizações", focus: ["lancamento"], minutes: 6, description: "Mikan, reverse, finalização com a mão fraca. 30 segundos por variante." },
+  { name: "Mikan e finalizações", focus: ["finalizacao"], minutes: 6, description: "Mikan, reverse, finalização com a mão fraca. 30 segundos por variante." },
+  { name: "Drible com mudanças de direção", focus: ["drible"], minutes: 8, description: "Slalom de cones: crossover, entre as pernas, por trás das costas e reverse, sempre a olhar em frente. Depois 1x1 em corredor." },
   { name: "3x2 / 2x1 contínuo", focus: ["transicao"], minutes: 12, description: "3 atacam contra 2; quem defende e ganha a bola sai em 2x1 para o outro lado." },
   { name: "Regresso defensivo ao sprint", focus: ["transicao", "defesa"], minutes: 8, description: "Após lançamento, a equipa que atacou tem de ter 3 jogadores atrás da linha da bola em 3 segundos." },
   { name: "Box-out 1x1 e 3x3", focus: ["ressalto"], minutes: 10, description: "Treinador lança; quem defende faz bloqueio de ressalto. Ponto para quem ganhar o ressalto." },
@@ -65,7 +66,7 @@ export function timeByFocus(agenda: Agenda[]) {
   const m = new Map<DrillFocus, number>();
   let total = 0;
   for (const a of agenda) {
-    for (const it of a.plan ?? []) {
+    for (const it of (a.plan ?? []).filter((x) => x.status !== "skipped")) {
       total += it.minutes;
       const f = it.focus?.length ? it.focus : [];
       f.forEach((x) => m.set(x, (m.get(x) ?? 0) + it.minutes / f.length));

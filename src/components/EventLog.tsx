@@ -189,7 +189,7 @@ export function EventLog({
                 {onSendNote && <button onClick={() => onSendNote(n)} className="invisible -my-1.5 grid h-8 w-7 shrink-0 place-items-center text-muted hover:text-brand group-hover:visible pointer-coarse:visible" title={t("Enviar ao jogador")} aria-label={t("Enviar nota ao jogador")}>➤</button>}
                 {!readOnly && <>
                   <button onClick={async () => { const txt = await askText(t("Editar nota"), { confirmText: t("Guardar") }); if (txt?.trim()) await db.notes.update(n.id, { text: txt.trim() }); }}
-                    className="invisible -my-1.5 grid h-8 w-7 shrink-0 place-items-center text-muted hover:text-fg group-hover:visible pointer-coarse:visible" title={t("Editar nota")} aria-label={t("Editar nota")}>✎</button>
+                    className="-my-1.5 grid h-8 w-7 shrink-0 place-items-center text-muted/60 hover:text-fg group-hover:text-muted" title={t("Editar nota")} aria-label={t("Editar nota")}>✎</button>
                   <button onClick={async () => { if (await ask(t("Apagar esta nota?"), { confirmText: t("Apagar"), danger: true })) await db.notes.delete(n.id); }}
                     className="invisible -my-1.5 grid h-8 w-7 shrink-0 place-items-center text-muted hover:text-bad group-hover:visible pointer-coarse:visible" title={t("Apagar nota")} aria-label={t("Apagar nota")}>✕</button>
                 </>}
@@ -216,7 +216,7 @@ export function EventLog({
                 {onSend && e.type !== "PERIOD_START" && e.type !== "PERIOD_END" && (
                   <button onClick={() => onSend(e)} className="invisible -my-1.5 grid h-8 w-7 shrink-0 place-items-center text-muted hover:text-brand group-hover:visible pointer-coarse:visible" title={t("Enviar ao jogador")} aria-label={t("Enviar ao jogador")}>➤</button>
                 )}
-                {!readOnly && <><button onClick={() => setEditing(editing === e.id ? null : e.id)} className={`${editing === e.id ? "visible text-brand" : "invisible pointer-coarse:visible"} -my-1.5 grid h-8 w-7 shrink-0 place-items-center text-muted hover:text-fg group-hover:visible`} title={t("Editar")} aria-label={t("Editar")}>✎</button>
+                {!readOnly && <><button onClick={() => setEditing(editing === e.id ? null : e.id)} className={`${editing === e.id ? "text-brand" : "text-muted/60 group-hover:text-muted"} -my-1.5 grid h-8 w-7 shrink-0 place-items-center hover:text-fg`} title={t("Editar")} aria-label={t("Editar")}>✎</button>
                 <button onClick={async () => { if (!matchMedia("(pointer: coarse)").matches || await ask(t("Apagar este evento?"), { confirmText: t("Apagar"), danger: true })) void db.events.delete(e.id); }} className="invisible -my-1.5 grid h-8 w-7 shrink-0 place-items-center text-muted hover:text-bad group-hover:visible pointer-coarse:visible" title={t("Apagar")} aria-label={t("Apagar")}>✕</button></>}
               </div>
               {editing === e.id && <EventEditor e={e} players={players} now={now} onClose={() => setEditing(null)} />}

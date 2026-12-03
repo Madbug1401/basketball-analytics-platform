@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRouteId } from "@/lib/route";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, deletePractice } from "@/lib/db";
+import { db } from "@/lib/db";
 import { ATTENDANCE_LABEL, type AttendanceStatus, type Practice } from "@/lib/types";
 import { StaffOnly } from "@/components/Guard";
-import { ask } from "@/components/Dialog";
 import { PracticePlan } from "@/components/PracticePlan";
+import { PracticeRatings } from "@/components/PracticeRatings";
+import { confirmDeletePractice } from "@/components/ListActions";
 import { t } from "@/lib/i18n";
 
 const ORDER: AttendanceStatus[] = ["present", "late", "absent", "excused"];
@@ -120,7 +121,9 @@ function PracticeDetail() {
         {players.length === 0 && <p className="text-muted">{t("Adiciona jogadores no")} <Link className="text-brand" href="/equipa">{t("Plantel")}</Link>.</p>}
       </div>
 
-      <button className="btn btn-danger mt-8" onClick={async () => { if (await ask(t("Apagar este treino?"), { confirmText: t("Apagar"), danger: true })) { await deletePractice(id); router.push("/treinos"); } }}>
+      <PracticeRatings practiceId={practice.id} teamId={practice.teamId} />
+
+      <button className="btn btn-danger mt-8" onClick={async () => { if (await confirmDeletePractice(practice)) router.push("/treinos"); }}>
         {t("Apagar treino")}
       </button>
     </div>

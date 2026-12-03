@@ -10,7 +10,8 @@ import { useAccess } from "@/lib/auth";
 import { gameStats } from "@/lib/stats";
 import { youtubeId } from "@/components/VideoPlayer";
 import type { VideoSource } from "@/lib/types";
-import { DeleteGameButton } from "@/components/DeleteGame";
+import { deleteEntry, EditEntryDialog, RowActions } from "@/components/ListActions";
+import type { Game } from "@/lib/types";
 import { L, locale, t } from "@/lib/i18n";
 
 export default function GamesPage() {
@@ -30,6 +31,7 @@ export default function GamesPage() {
 
   const [f, setF] = useState({ opponent: "", date: today(), home: true, competition: "Regional", time: "", location: "", videoKind: "youtube" as VideoSource["kind"] | "live", url: "", periodMinutes: 10 });
   const [err, setErr] = useState("");
+  const [editing, setEditing] = useState<Game | null>(null);
 
   if (!team || !data) return null;
 
@@ -77,7 +79,7 @@ export default function GamesPage() {
                   {access.canEdit && (g.video.kind === "none"
                     ? <Link href={`/jogos/${g.id}/ao-vivo`} className="btn btn-primary flex-1 sm:flex-none">{t("Ao vivo")}</Link>
                     : <Link href={`/jogos/${g.id}/logger`} className="btn btn-primary flex-1 sm:flex-none">{t("Registar")}</Link>)}
-                  {access.canEdit && <DeleteGameButton game={g} compact className="flex-none px-3" />}
+                  {access.canEdit && <RowActions label={`${g.home ? "vs" : "@"} ${g.opponent}`} onEdit={() => setEditing(g)} onDelete={() => void deleteEntry({ game: g })} />}
                 </div>
               </div>
             );
@@ -86,6 +88,7 @@ export default function GamesPage() {
         </div>
       </section>
 
+      {editing && <EditEntryDialog game={editing} onClose={() => setEditing(null)} />}
       {access.canEdit && <form onSubmit={create} className="card grid h-fit gap-3 p-4">
         <h2 className="font-semibold">{t("Novo jogo")}</h2>
         <div>

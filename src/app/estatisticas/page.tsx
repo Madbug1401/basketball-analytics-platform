@@ -13,11 +13,21 @@ import { fmtPct, possessions, reb } from "@/lib/stats";
 import { ShooterTable, ShotQuality } from "@/components/ShotQuality";
 import { zoneModel } from "@/lib/shotQuality";
 import { t } from "@/lib/i18n";
+import { SortTh, useSort, type SortCol } from "@/components/Sortable";
+import type { Player } from "@/lib/types";
 
 export default function SeasonStats() {
   const { team } = useTeam();
   const s = useSeason(team?.id);
   const [mode, setMode] = useState<"avg" | "tot">("avg");
+  const attCols: SortCol<Player>[] = [
+    { key: "name", label: t("Jogador"), value: (p) => p.name },
+    { key: "att", label: t("Assiduidade"), value: (p) => s?.attendancePct.get(p.id) ?? null, desc: true },
+    { key: "gp", label: t("Jogos"), value: (p) => s?.totals.get(p.id)?.gp ?? 0, desc: true },
+    { key: "ppg", label: t("PTS/J"), value: (p) => { const l = s?.totals.get(p.id); return l?.gp ? l.pts / l.gp : null; }, desc: true },
+    { key: "pm", label: t("+/- total"), value: (p) => s?.totals.get(p.id)?.pm ?? null, desc: true },
+  ];
+  const attSort = useSort(attCols);
   if (!team || !s) return null;
 
   const gp = s.games.length;
@@ -100,9 +110,9 @@ export default function SeasonStats() {
       <section className="card overflow-x-auto">
         <div className="border-b border-line px-3 py-2"><h2 className="font-semibold">{t("Assiduidade × produção")}</h2></div>
         <table className="tbl">
-          <thead><tr><th>{t("Jogador")}</th><th>{t("Assiduidade")}</th><th>{t("Jogos")}</th><th>{t("PTS/J")}</th><th>{t("+/- total")}</th></tr></thead>
+          <AttendanceHead s={s} sort={attSort} cols={attCols} />
           <tbody>
-            {s.players.filter((p) => p.active).map((p) => {
+            {attSort.apply(s.players.filter((p) => p.active)).map((p) => {
               const l = s.totals.get(p.id);
               const a = s.attendancePct.get(p.id);
               return (
@@ -144,4 +154,8 @@ function SeasonShots({ s }: { s: SeasonData }) {
       </div>
     </section>
   );
+}
+
+function AttendanceHead({ sort, cols }: { s: SeasonData; sort: ReturnType<typeof useSort<Player>>; cols: SortCol<Player>[] }) {
+  return <thead><tr>{cols.map((c) => <SortTh key={c.key} col={c} sort={sort} />)}</tr></thead>;
 }

@@ -9,6 +9,10 @@ import { StaffOnly } from "@/components/Guard";
 import { timeByFocus } from "@/lib/planner";
 import { FOCUS_LABEL } from "@/lib/types";
 import { locale, t } from "@/lib/i18n";
+import { useState } from "react";
+import { deleteEntry, EditEntryDialog, RowActions } from "@/components/ListActions";
+import type { Practice } from "@/lib/types";
+import { WeekSummary } from "@/components/WeekSummary";
 
 export default function PracticesPageGuarded() {
   return <StaffOnly><PracticesPage /></StaffOnly>;
@@ -17,6 +21,7 @@ export default function PracticesPageGuarded() {
 function PracticesPage() {
   const { team } = useTeam();
   const router = useRouter();
+  const [editing, setEditing] = useState<Practice | null>(null);
   const data = useLiveQuery(async () => {
     if (!team) return null;
     const [practices, attendance, players, agenda] = await Promise.all([
@@ -68,22 +73,27 @@ function PracticesPage() {
           {practices.map((p) => {
             const s = byPractice.get(p.id);
             return (
-              <Link key={p.id} href={`/treinos/${p.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-panel-2">
-                <div>
-                  <div className="font-medium">{p.title || t("Treino")}</div>
-                  <div className="text-xs text-muted">{new Date(p.date + "T12:00").toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" })}</div>
-                </div>
-                <div className="text-right text-sm tabular-nums">
-                  {s ? <>{s.present}/{s.total}</> : <span className="text-muted">{t("sem registo")}</span>}
-                </div>
-              </Link>
+              <div key={p.id} className="flex items-center gap-2 py-2 pl-4 pr-2 hover:bg-panel-2">
+                <Link href={`/treinos/${p.id}`} className="flex min-w-0 flex-1 items-center justify-between gap-2 py-1">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{p.title || t("Treino")}</div>
+                    <div className="text-xs text-muted">{new Date(p.date + "T12:00").toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" })}</div>
+                  </div>
+                  <div className="shrink-0 text-right text-sm tabular-nums">
+                    {s ? <>{s.present}/{s.total}</> : <span className="text-muted">{t("sem registo")}</span>}
+                  </div>
+                </Link>
+                <RowActions label={p.title || t("Treino")} onEdit={() => setEditing(p)} onDelete={() => void deleteEntry({ practice: p })} />
+              </div>
             );
           })}
           {practices.length === 0 && <p className="p-6 text-center text-sm text-muted">{t("Nenhum treino registado.")}</p>}
         </div>
       </section>
 
+      {editing && <EditEntryDialog practice={editing} onClose={() => setEditing(null)} />}
       <section>
+        <div className="mb-6"><WeekSummary teamId={team.id} /></div>
         <h2 className="mb-4 text-lg font-semibold">{t("Assiduidade da época")}</h2>
         <div className="card overflow-x-auto">
           <table className="tbl">

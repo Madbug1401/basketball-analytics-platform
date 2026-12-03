@@ -11,6 +11,7 @@ import { notify } from "@/lib/push";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AVAILABILITY_LABEL } from "@/lib/types";
 import { locale, t } from "@/lib/i18n";
+import { deleteEntry, EditEntryDialog } from "./ListActions";
 
 const rsvpLabel = (st: RsvpStatus) => { const label = RSVP_LABEL[st]; return t(label); };
 const availLabel = (st: keyof typeof AVAILABILITY_LABEL) => { const label = AVAILABILITY_LABEL[st]; return t(label); };
@@ -46,6 +47,7 @@ export function AgendaCard({ it, players, teamId, teamName, canEdit, myPlayerId,
   it: AgendaItem; players: Player[]; teamId: ID; teamName: string; canEdit: boolean; myPlayerId?: ID; compact?: boolean;
 }) {
   const [open, setOpen] = useState<"none" | "details" | "callup" | "answers">("none");
+  const [editing, setEditing] = useState(false);
   const d = new Date(it.date + "T12:00");
   const c = rsvpCounts(it, players);
   const mine = myPlayerId ? it.rsvps.get(myPlayerId) : undefined;
@@ -121,7 +123,12 @@ export function AgendaCard({ it, players, teamId, teamName, canEdit, myPlayerId,
             {it.kind === "game" && it.game && <Link className="btn px-2.5 py-1 text-xs" href={`/adversarios?nome=${encodeURIComponent(it.game.opponent)}`}>Scouting</Link>}
             {it.kind === "game" && <Link className="btn px-2.5 py-1 text-xs" href={`/jogos/${it.id}#plano`}>{t("Game plan")}</Link>}
             {it.kind === "game" && <Link className="btn px-2.5 py-1 text-xs" href={`/jogos/${it.id}#rotacao`}>{t("Rotação")}</Link>}
+            {(it.game || it.practice) && <>
+              <button className="btn px-2.5 py-1 text-xs" onClick={() => setEditing(true)}>✎ {t("Editar")}</button>
+              <button className="btn btn-danger px-2.5 py-1 text-xs" onClick={() => void deleteEntry(it)}>{t("Apagar")}</button>
+            </>}
           </div>
+          {editing && <EditEntryDialog game={it.game} practice={it.practice} onClose={() => setEditing(false)} />}
           {open === "details" && <DetailsEditor it={it} teamId={teamId} />}
           {open === "callup" && <CallupEditor it={it} players={players} teamId={teamId} />}
           {open === "answers" && <AnswersList it={it} players={players} teamId={teamId} />}
