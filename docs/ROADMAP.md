@@ -102,6 +102,12 @@
 - [x] Animações: várias bolas, opções de passe, ramificações com ponto de decisão; exemplos "Bloqueio indireto: Curl ou Blast" e "Lançamento a 2 bolas"
 - [ ] Modo ao vivo (banco) com as mesmas janelas · estatísticas completas por jogador adversário
 
+## v0.14 — Highlights (fase 1)
+- [x] Feed automático de highlights a partir dos jogos com vídeo online; destacar/esconder; avisar os jogadores
+- [ ] Fase 2: reações dos jogadores e jogada da semana (tabela nova)
+- [ ] Fase 3: jogadores publicam highlights antigos por link do YouTube, com aprovação da equipa técnica
+- [ ] Fase 4: upload direto do telemóvel (exige Supabase Pro)
+
 ## Fase 3: vídeo
 - [x] Clips/playlist: "todos os turnovers do #7" → sequência de jogadas (v0.2)
 - [x] Marcadores e notas no vídeo (v0.6)

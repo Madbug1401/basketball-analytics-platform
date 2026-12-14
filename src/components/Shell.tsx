@@ -23,6 +23,7 @@ const NAV: NavItem[] = [
   { href: "/carga", label: L("Carga"), staff: true },
   { href: "/fisico", label: L("Físico"), staff: true },
   { href: "/jogos", label: L("Jogos") },
+  { href: "/highlights", label: L("Highlights") },
   { href: "/adversarios", label: L("Adversários") },
   { href: "/estatisticas", label: L("Estatísticas") },
   { href: "/objetivos", label: L("Objetivos") },

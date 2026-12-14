@@ -112,6 +112,7 @@ export interface GameEvent {
     tags?: PlayTag[]; // play context (transition, pick & roll…)
     oppNo?: string; // jersey number of the opponent player (fouls)
     next?: "transicao" | "organizado"; // after a rebound: how the play continued
+    hl?: "star" | "hide"; // highlights feed: starred by the staff, or hidden
   };
   createdAt: number;
 }

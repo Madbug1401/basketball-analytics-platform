@@ -59,6 +59,8 @@ export function PlayerPage() {
         <Kpi label={t("Assiduidade")} value={att === null || att === undefined ? "–" : `${att}%`} />
       </div>
 
+      <Link href={`/highlights?jogador=${player.id}`} className="btn w-full justify-center sm:w-auto">▶ {t("Highlights de {name}", { name: player.name.split(" ")[0] })}</Link>
+
       {goals && goals.length > 0 && (
         <section>
           <h2 className="mb-2 font-semibold">{t("Objetivos")}</h2>

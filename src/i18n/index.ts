@@ -12,9 +12,10 @@ import contas from "./parts/contas";
 import animacao from "./parts/animacao";
 import v12 from "./parts/v12";
 import v13 from "./parts/v13";
+import highlights from "./parts/highlights";
 
 // later parts win on duplicate keys; core is last so shared words stay consistent
-const PARTS: Part[] = [registo, jogo, preparacao, epoca, treino, contas, animacao, v12, v13, core];
+const PARTS: Part[] = [registo, jogo, preparacao, epoca, treino, contas, animacao, v12, v13, highlights, core];
 
 export const DICT: { en: Record<string, string>; fr: Record<string, string> } = { en: {}, fr: {} };
 for (const p of PARTS) {

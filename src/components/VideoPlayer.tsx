@@ -28,7 +28,7 @@ export function youtubeId(url: string): string | null {
 
 /* ---------- YouTube ---------- */
 
-type YTPlayer = {
+export type YTPlayer = {
   getCurrentTime(): number;
   seekTo(s: number, allow: boolean): void;
   playVideo(): void;
@@ -47,7 +47,7 @@ declare global {
 }
 
 let ytReady: Promise<void> | null = null;
-function loadYT() {
+export function loadYT() {
   if (ytReady) return ytReady;
   ytReady = new Promise((resolve) => {
     if (window.YT?.Player) return resolve();
