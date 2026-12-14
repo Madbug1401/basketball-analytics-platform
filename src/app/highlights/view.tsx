@@ -119,51 +119,108 @@ export function HighlightsPage() {
   );
 }
 
+/** Vertical (phones held upright) or the whole frame; each viewer can switch. */
+function usePortrait() {
+  const [p, setP] = useState(() => typeof window !== "undefined" && window.matchMedia("(orientation: portrait)").matches);
+  useEffect(() => {
+    const m = window.matchMedia("(orientation: portrait)");
+    const h = () => setP(m.matches);
+    m.addEventListener("change", h);
+    return () => m.removeEventListener("change", h);
+  }, []);
+  return p;
+}
+
+type ClipState = "loading" | "playing" | "paused" | "ended";
+
 function Reel({ i, h, n, game, player, partner, active, near, muted, setMuted, onEnd, canEdit }: {
   i: number; h: Highlight; n: number; game: Game; player?: Player; partner?: Player; active: boolean; near: boolean;
   muted: boolean; setMuted: (v: boolean) => void; onEnd: () => void; canEdit: boolean;
 }) {
   const vid = game.video.kind === "youtube" ? youtubeId(game.video.url) : null;
-  const ev = useLiveQuery(() => (canEdit ? db.events.get(h.id) : undefined), [h.id, canEdit]);
+  const ev = useLiveQuery(() => db.events.get(h.id), [h.id]);
+  const portrait = usePortrait();
+  const [mode, setMode] = useState<"auto" | "vertical" | "wide">("auto");
+  const vertical = mode === "auto" ? portrait : mode === "vertical";
+  // where the play is across the frame (0 = left edge, 1 = right edge); the staff can move it
+  const focus = typeof ev?.meta?.hlx === "number" ? ev.meta.hlx : 0.5;
+  const [time, setTime] = useState(h.start);
+  const [state, setState] = useState<ClipState>("loading");
   const setHl = (v?: "star" | "hide") => ev && db.events.update(ev.id, { meta: { ...(ev.meta ?? {}), hl: v } });
+  const nudge = (d: number) => ev && db.events.update(ev.id, { meta: { ...(ev.meta ?? {}), hlx: Math.round(Math.min(1, Math.max(0, focus + d)) * 100) / 100 } });
   const line = h.kind === "ast" ? t("Assistência para {who}", { who: playerShort(partner) }) : partner ? t("Assistência de {who}", { who: playerShort(partner) }) : null;
+  const progress = Math.min(1, Math.max(0, (time - h.start) / (h.end - h.start)));
+  const atPlay = active && state === "playing" && time >= h.ts - 0.4; // the moment of the play: the label pops
+
   return (
-    <section data-i={i} className="relative flex h-full snap-start snap-always flex-col justify-center bg-black" aria-label={`${playerShort(player)} — ${t(HL_LABEL[h.kind])}`}>
-      <div className="relative w-full">
-        {active ? (
-          vid ? <YouTubeClip videoId={vid} start={h.start} end={h.end} muted={muted} onEnd={onEnd} />
-            : game.video.kind === "url" ? <UrlClip src={game.video.url} start={h.start} end={h.end} muted={muted} onEnd={onEnd} /> : null
-        ) : (
-          <div className="relative aspect-video w-full bg-neutral-900">
-            {vid && near && <img src={`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`} alt="" className="h-full w-full object-cover opacity-50" loading="lazy" />}
-            <span className="absolute inset-0 grid place-items-center text-4xl text-white/80">▶</span>
-          </div>
-        )}
+    <section data-i={i} className="relative h-full snap-start snap-always overflow-hidden bg-black" aria-label={`${playerShort(player)} — ${t(HL_LABEL[h.kind])}`}>
+      <Frame vertical={vertical} focus={focus} zoomMs={active && state === "playing" ? (h.end - h.start) * 1000 : 0}>
+        {active && vid ? <YouTubeClip key={`${h.id}-${h.kind}`} videoId={vid} start={h.start} end={h.end} muted={muted} onEnd={onEnd} onTime={setTime} onState={setState} />
+          : active && game.video.kind === "url" ? <UrlClip src={game.video.url} start={h.start} end={h.end} muted={muted} onEnd={onEnd} onTime={setTime} onState={setState} /> : null}
+      </Frame>
+
+      {/* cover: hides YouTube's own screens (title, "more videos", end screen) until the clip is playing */}
+      {(!active || state !== "playing") && (
+        <div className="pointer-events-none absolute inset-0 bg-black">
+          {vid && (near || active) && (
+            <Frame vertical={vertical} focus={focus} zoomMs={0}>
+              <img src={`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`} alt="" className="h-full w-full object-cover opacity-60" loading="lazy" />
+            </Frame>
+          )}
+          <span className="absolute inset-0 grid place-items-center text-5xl text-white/85">{active && state === "loading" ? <span className="h-10 w-10 animate-spin rounded-full border-4 border-white/30 border-t-white" /> : "▶"}</span>
+        </div>
+      )}
+
+      {/* tap = pause / play */}
+      {active && <button className="absolute inset-0" aria-label={state === "playing" ? t("Pausa") : t("Reproduzir")} onClick={() => window.dispatchEvent(new CustomEvent("reel:toggle"))} />}
+
+      {/* progress */}
+      <div className="pointer-events-none absolute inset-x-3 top-2 h-1 overflow-hidden rounded-full bg-white/25">
+        <div className="h-full bg-brand transition-[width] duration-200 ease-linear" style={{ width: `${(active ? progress : 0) * 100}%` }} />
+      </div>
+      <div className="pointer-events-none absolute left-3 top-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">Courtside · {i + 1}/{n}</div>
+
+      {/* the label pops at the moment of the play */}
+      <div className={`pointer-events-none absolute inset-x-0 top-[22%] text-center transition-all duration-300 ${atPlay ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}>
+        <span className="inline-block -skew-x-6 rounded bg-brand px-4 py-1.5 text-2xl font-black uppercase tracking-wide text-black shadow-2xl sm:text-3xl">{t(HL_LABEL[h.kind])}</span>
       </div>
 
-      {/* info */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-4 pb-4 pt-16 text-white">
-        <div className="text-xs opacity-75">{i + 1} / {n}{h.star ? ` · ⭐ ${t("Destaque")}` : ""}{ev?.meta?.hl === "hide" ? ` · ${t("escondido")}` : ""}</div>
-        <div className="text-2xl font-bold">{player ? `#${player.number} ${player.name}` : "?"}</div>
-        <div className="text-base font-medium text-brand">{t(HL_LABEL[h.kind])}</div>
-        {line && <div className="text-sm opacity-90">{line}</div>}
-        <div className="mt-0.5 text-xs opacity-75">
+      {/* lower third */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-4 pb-4 pt-20 text-white">
+        {h.star && <div className="mb-1 text-xs font-semibold text-brand">⭐ {t("Destaque")}{ev?.meta?.hl === "hide" ? ` · ${t("escondido")}` : ""}</div>}
+        {!h.star && ev?.meta?.hl === "hide" && <div className="mb-1 text-xs text-bad">{t("escondido")}</div>}
+        <div className={`flex items-end gap-3 transition-all duration-500 ${active ? "translate-x-0 opacity-100" : "-translate-x-6 opacity-0"}`}>
+          <span className="font-mono text-5xl font-black leading-none text-brand">{player?.number ?? "?"}</span>
+          <div className="min-w-0">
+            <div className="truncate text-xl font-bold leading-tight">{player?.name ?? "?"}</div>
+            <div className="text-sm font-medium opacity-90">{t(HL_LABEL[h.kind])}{line ? ` · ${line}` : ""}</div>
+          </div>
+        </div>
+        <div className="mt-1 text-xs opacity-70">
           {game.home ? "vs" : "@"} {game.opponent} · {new Date(game.date + "T12:00").toLocaleDateString(locale(), { day: "numeric", month: "short" })} · {periodLabel(h.period)} · {fmtTs(h.ts)}
         </div>
       </div>
 
       {/* actions */}
-      <div className="absolute right-3 top-3 flex flex-col gap-2">
+      <div className="absolute right-3 top-8 flex flex-col gap-2">
         <button className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/60 text-lg text-white" onClick={() => setMuted(!muted)} aria-label={muted ? t("Ligar o som") : t("Desligar o som")}>{muted ? "🔇" : "🔊"}</button>
-        <Link className="grid h-10 w-10 place-items-center rounded-full bg-black/60 text-xs font-semibold text-white" aria-label={t("Ver no jogo")} title={t("Ver no jogo")}
+        <button className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/60 text-sm text-white" onClick={() => setMode(vertical ? "wide" : "vertical")}
+          aria-label={vertical ? t("Ver o vídeo inteiro") : t("Ver na vertical")} title={vertical ? t("Ver o vídeo inteiro") : t("Ver na vertical")}>{vertical ? "⇔" : "⇕"}</button>
+        <Link className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/60 text-xs font-semibold text-white" aria-label={t("Ver no jogo")} title={t("Ver no jogo")}
           href={`/jogos/${game.id}/logger?${new URLSearchParams({ janela: `${Math.floor(h.start)}-${Math.ceil(h.end)}`, play: "1" })}`}>↗</Link>
         {canEdit && ev && (
           <>
-            <button className={`grid h-10 w-10 place-items-center rounded-full text-lg ${ev.meta?.hl === "star" ? "bg-brand text-black" : "bg-black/60 text-white"}`}
+            <button className={`grid h-10 w-10 place-items-center rounded-full border border-white/20 text-lg ${ev.meta?.hl === "star" ? "bg-brand text-black" : "bg-black/60 text-white"}`}
               onClick={() => setHl(ev.meta?.hl === "star" ? undefined : "star")} aria-label={t("Destacar")} title={t("Destacar (aparece primeiro)")}>⭐</button>
-            <button className={`grid h-10 w-10 place-items-center rounded-full text-sm ${ev.meta?.hl === "hide" ? "bg-bad text-white" : "bg-black/60 text-white"}`}
+            <button className={`grid h-10 w-10 place-items-center rounded-full border border-white/20 text-sm ${ev.meta?.hl === "hide" ? "bg-bad text-white" : "bg-black/60 text-white"}`}
               onClick={() => setHl(ev.meta?.hl === "hide" ? undefined : "hide")} aria-label={ev.meta?.hl === "hide" ? t("Mostrar outra vez") : t("Esconder dos jogadores")}
               title={ev.meta?.hl === "hide" ? t("Mostrar outra vez") : t("Esconder dos jogadores")}>{ev.meta?.hl === "hide" ? "👁" : "🚫"}</button>
+            {vertical && (
+              <div className="flex flex-col gap-1 rounded-full border border-white/20 bg-black/60 p-1" title={t("Enquadramento: move o corte para onde está a jogada")}>
+                <button className="grid h-8 w-8 place-items-center rounded-full text-white hover:bg-white/15" onClick={() => nudge(-0.08)} aria-label={t("Enquadrar mais à esquerda")}>◀</button>
+                <button className="grid h-8 w-8 place-items-center rounded-full text-white hover:bg-white/15" onClick={() => nudge(0.08)} aria-label={t("Enquadrar mais à direita")}>▶</button>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -171,16 +228,47 @@ function Reel({ i, h, n, game, player, partner, active, near, muted, setMuted, o
   );
 }
 
-/** One YouTube clip that plays muted by default (phones block sound on autoplay) and calls onEnd at the end. */
-function YouTubeClip({ videoId, start, end, muted, onEnd }: { videoId: string; start: number; end: number; muted: boolean; onEnd: () => void }) {
+/** Frames a 16:9 picture in the card: upright = a 9:16 cut around `focus`; wide = the whole frame.
+ *  It is drawn 22 % bigger than the card so YouTube's title bar and logo fall outside, and it zooms in
+ *  slowly while the clip plays (the "edited" look). */
+function Frame({ vertical, focus, zoomMs, children }: { vertical: boolean; focus: number; zoomMs: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const OVER = 1.22;
+  let w: number, h: number;
+  if (vertical) { h = box.h * OVER; w = (h * 16) / 9; }
+  else { w = Math.min(box.w, (box.h * 16) / 9) * OVER; h = (w * 9) / 16; }
+  // centre the play, without showing past the picture's edges
+  const left = vertical ? Math.min(0, Math.max(box.w - w, box.w / 2 - focus * w)) : (box.w - w) / 2;
+  const top = (box.h - h) / 2;
+  return (
+    <div ref={ref} className="absolute inset-0 overflow-hidden">
+      <div className="absolute inset-0 origin-center" style={zoomMs ? { animation: `reelZoom ${zoomMs}ms linear forwards` } : undefined}>
+        {box.w > 0 && <div className="pointer-events-none absolute" style={{ left, top, width: w, height: h }}>{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** One YouTube clip without YouTube's controls; plays muted by default (phones block sound on autoplay). */
+function YouTubeClip({ videoId, start, end, muted, onEnd, onTime, onState }: {
+  videoId: string; start: number; end: number; muted: boolean; onEnd: () => void; onTime: (s: number) => void; onState: (s: ClipState) => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<(YTPlayer & { mute?: () => void; unMute?: () => void }) | null>(null);
-  const cb = useRef({ onEnd, muted });
-  useEffect(() => { cb.current = { onEnd, muted }; });
-  const [paused, setPaused] = useState(false);
+  const cb = useRef({ onEnd, muted, onTime, onState });
+  useEffect(() => { cb.current = { onEnd, muted, onTime, onState }; });
 
   useEffect(() => {
     let cancelled = false;
+    onState("loading");
     loadYT().then(() => {
       if (cancelled || !host.current || !window.YT) return;
       const el = document.createElement("div");
@@ -188,35 +276,46 @@ function YouTubeClip({ videoId, start, end, muted, onEnd }: { videoId: string; s
       host.current.appendChild(el);
       player.current = new window.YT.Player(el, {
         videoId, width: "100%", height: "100%",
-        playerVars: { start: Math.floor(start), end: Math.ceil(end), autoplay: 1, mute: 1, playsinline: 1, controls: 0, rel: 0, modestbranding: 1, disablekb: 1, fs: 0, iv_load_policy: 3 },
+        playerVars: { start: Math.floor(start), end: Math.ceil(end), autoplay: 1, mute: 1, playsinline: 1, controls: 0, rel: 0, modestbranding: 1, disablekb: 1, fs: 0, iv_load_policy: 3, cc_load_policy: 0 },
         events: {
           onReady: (e: { target: YTPlayer & { mute(): void; unMute(): void } }) => { if (cb.current.muted) e.target.mute(); else e.target.unMute(); e.target.playVideo(); },
-          onStateChange: (e: { data: number }) => { if (e.data === 0) cb.current.onEnd(); if (e.data === 1) setPaused(false); if (e.data === 2) setPaused(true); },
+          onStateChange: (e: { data: number }) => {
+            if (e.data === 1) cb.current.onState("playing");
+            else if (e.data === 2) cb.current.onState("paused");
+            else if (e.data === 0) { cb.current.onState("ended"); cb.current.onEnd(); }
+          },
         },
       }) as YTPlayer & { mute(): void; unMute(): void };
     });
-    return () => { cancelled = true; player.current?.destroy?.(); player.current = null; };
-  }, [videoId, start, end]);
+    const tick = setInterval(() => { const p = player.current; if (p?.getCurrentTime) cb.current.onTime(p.getCurrentTime()); }, 200);
+    const toggle = () => {
+      const p = player.current;
+      if (!p) return;
+      const st = p.getPlayerState();
+      if (st === 1) p.pauseVideo();
+      else { if (st === 0) p.seekTo(start, true); p.playVideo(); }
+    };
+    window.addEventListener("reel:toggle", toggle);
+    return () => { cancelled = true; clearInterval(tick); window.removeEventListener("reel:toggle", toggle); player.current?.destroy?.(); player.current = null; };
+  }, [videoId, start, end]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (muted) player.current?.mute?.(); else player.current?.unMute?.(); }, [muted]);
 
-  return (
-    <div className="relative aspect-video w-full">
-      <div ref={host} className="h-full w-full [&_iframe]:h-full [&_iframe]:w-full" />
-      {/* tap = pause / play (and keeps the YouTube controls out of the way) */}
-      <button className="absolute inset-0 grid place-items-center" aria-label={paused ? t("Reproduzir") : t("Pausa")}
-        onClick={() => { const p = player.current; if (!p) return; if (p.getPlayerState() === 1) p.pauseVideo(); else { if (p.getPlayerState() === 0) p.seekTo(start, true); p.playVideo(); } }}>
-        {paused && <span className="text-5xl text-white/90">▶</span>}
-      </button>
-    </div>
-  );
+  return <div ref={host} className="h-full w-full [&_iframe]:pointer-events-none [&_iframe]:h-full [&_iframe]:w-full" />;
 }
 
-function UrlClip({ src, start, end, muted, onEnd }: { src: string; start: number; end: number; muted: boolean; onEnd: () => void }) {
+function UrlClip({ src, start, end, muted, onEnd, onTime, onState }: {
+  src: string; start: number; end: number; muted: boolean; onEnd: () => void; onTime: (s: number) => void; onState: (s: ClipState) => void;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const toggle = () => { const v = ref.current; if (!v) return; if (v.paused) { if (v.currentTime >= end) v.currentTime = start; void v.play(); } else v.pause(); };
+    window.addEventListener("reel:toggle", toggle);
+    return () => window.removeEventListener("reel:toggle", toggle);
+  }, [start, end]);
   return (
-    <video ref={ref} className="aspect-video w-full bg-black" src={`${src}#t=${Math.floor(start)},${Math.ceil(end)}`} autoPlay muted={muted} playsInline
+    <video ref={ref} className="h-full w-full bg-black object-cover" src={`${src}#t=${Math.floor(start)},${Math.ceil(end)}`} autoPlay muted={muted} playsInline
       onLoadedMetadata={(e) => { e.currentTarget.currentTime = start; void e.currentTarget.play().catch(() => {}); }}
-      onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= end) { e.currentTarget.pause(); onEnd(); } }}
-      onClick={(e) => { const v = e.currentTarget; if (v.paused) void v.play(); else v.pause(); }} />
+      onPlaying={() => onState("playing")} onPause={() => onState("paused")} onWaiting={() => onState("loading")}
+      onTimeUpdate={(e) => { onTime(e.currentTarget.currentTime); if (e.currentTarget.currentTime >= end) { e.currentTarget.pause(); onState("ended"); onEnd(); } }} />
   );
 }

@@ -83,3 +83,6 @@ body {
   .report .card { box-shadow: none; }
 }
 @page report { size: A4 portrait; margin: 12mm; }
+
+@keyframes reelZoom { from { transform: scale(1); } to { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) { @keyframes reelZoom { from { transform: none; } to { transform: none; } } }

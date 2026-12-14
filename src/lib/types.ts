@@ -113,6 +113,7 @@ export interface GameEvent {
     oppNo?: string; // jersey number of the opponent player (fouls)
     next?: "transicao" | "organizado"; // after a rebound: how the play continued
     hl?: "star" | "hide"; // highlights feed: starred by the staff, or hidden
+    hlx?: number; // highlights feed, upright cut: where the play is across the frame (0–1)
   };
   createdAt: number;
 }

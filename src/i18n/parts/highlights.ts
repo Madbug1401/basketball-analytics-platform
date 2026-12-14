@@ -29,6 +29,11 @@ const part: Part = {
     "Cesto e falta": "And-one",
     "Ressalto ofensivo e cesto": "Putback",
     "Cesto|jogada": "Basket",
+    "Ver o vídeo inteiro": "Show the whole video",
+    "Ver na vertical": "Show upright",
+    "Enquadramento: move o corte para onde está a jogada": "Framing: move the cut to where the play is",
+    "Enquadrar mais à esquerda": "Frame further left",
+    "Enquadrar mais à direita": "Frame further right",
   },
   fr: {
     "Highlights: {game}": "Highlights : {game}",
@@ -57,6 +62,11 @@ const part: Part = {
     "Cesto e falta": "Panier + faute",
     "Ressalto ofensivo e cesto": "Rebond offensif et panier",
     "Cesto|jogada": "Panier",
+    "Ver o vídeo inteiro": "Voir la vidéo entière",
+    "Ver na vertical": "Voir en vertical",
+    "Enquadramento: move o corte para onde está a jogada": "Cadrage : déplace le cadre là où se passe l'action",
+    "Enquadrar mais à esquerda": "Cadrer plus à gauche",
+    "Enquadrar mais à direita": "Cadrer plus à droite",
   },
 };
 
