@@ -5,7 +5,7 @@ import { useRouteId } from "@/lib/route";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, uid } from "@/lib/db";
-import type { EventType, Game, GameEvent, ID, Player, Side, VideoNote } from "@/lib/types";
+import type { EventType, Game, GameEvent, ID, PlayTag, Player, Side, VideoNote } from "@/lib/types";
 import { describe, fmtTs, periodLabel, pointsOf, sortEvents, walk } from "@/lib/stats";
 import { t } from "@/lib/i18n";
 import { isThree } from "@/lib/court";
@@ -29,8 +29,12 @@ const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 type Follow =
   | { kind: "assist"; shotId: ID; shooter?: ID }
-  | { kind: "rebound"; shotSide: Side }
+  | { kind: "rebound"; shotSide: Side; shotId: ID; ft?: boolean }
+  | { kind: "foul"; foulId: ID; drawnBy?: ID } // opponent foul: ask the jersey number
   | null;
+
+/** context carried to the next shot/turnover of a team (after a rebound: transition, 2nd chance) */
+type Carry = { side: Side; tags: PlayTag[]; until: number } | null;
 
 export function LoggerPageGuarded() {
   return <LoggerPage />;
@@ -64,6 +68,9 @@ function Logger({ game, players, events, notes, readOnly }: { game: Game; player
   const [pendingShot, setPendingShot] = useState<ID | null>(null); // shot waiting for a court click
   const [pendingLoc, setPendingLoc] = useState<{ x: number; y: number } | null>(null); // click waiting for a result
   const [follow, setFollow] = useState<Follow>(null);
+  const [carry, setCarry] = useState<Carry>(null);
+  const [next, setNext] = useState<"transicao" | "organizado" | null>(null); // continuation picked in the rebound window
+  const [oppNo, setOppNo] = useState("");
   const [sub, setSub] = useState<{ out?: ID; in?: ID } | null>(null);
   const [lineupDraft, setLineupDraft] = useState<ID[] | null>(null);
   const [numBuf, setNumBuf] = useState("");
@@ -123,10 +130,10 @@ function Logger({ game, players, events, notes, readOnly }: { game: Game; player
   const toast = (msg: string) => { setFlash(msg); setTimeout(() => setFlash((f) => (f === msg ? "" : f)), 1500); };
 
   const log = useCallback(
-    async (type: EventType, side: Side, playerId: ID | undefined, meta?: GameEvent["meta"], loc?: { x: number; y: number }) => {
+    async (type: EventType, side: Side, playerId: ID | undefined, meta?: GameEvent["meta"], loc?: { x: number; y: number }, ts?: number) => {
       const e: GameEvent = {
         id: uid(), teamId: game.teamId, gameId: game.id, side, playerId, type,
-        period: periodNow, videoTs: video.current?.getTime() ?? now, meta, createdAt: nowMs(),
+        period: periodNow, videoTs: ts ?? video.current?.getTime() ?? now, meta, createdAt: nowMs(),
         ...(loc ? { x: loc.x, y: loc.y } : {}),
       };
       await db.events.add(e);
@@ -145,16 +152,27 @@ function Logger({ game, players, events, notes, readOnly }: { game: Game; player
       loc = pendingLoc;
       setPendingLoc(null);
     }
+    // context carried from the rebound (transition, 2nd chance) goes onto this team's next shot/turnover
+    const ts = video.current?.getTime() ?? now;
+    if ((def.type === "SHOT" || def.type === "TOV") && carry && carry.side === side && ts <= carry.until && carry.tags.length) meta = { ...(meta ?? {}), tags: [...carry.tags] };
+    if (def.type === "SHOT" || def.type === "TOV" || def.type === "FOUL_DRAWN") setCarry(null);
     const e = await log(def.type, side, pid, meta, loc);
     toast(`${side === "opp" ? t("Adversário") : name(pid)} — ${t(def.label)}`);
-    setFollow(null);
-    setLastPlay(def.type === "SHOT" || def.type === "TOV" || def.type === "FOUL_DRAWN" ? e.id : null);
+    setFollow(null); setNext(null); setOppNo("");
+    // shots get their context in the window; turnovers keep the small panel
+    setLastPlay(def.type === "TOV" ? e.id : null);
     if (def.type === "SHOT") {
       if (!loc) setPendingShot(e.id);
       if (meta?.made && side === "us") setFollow({ kind: "assist", shotId: e.id, shooter: pid });
-      else if (!meta?.made) setFollow({ kind: "rebound", shotSide: side });
+      else if (!meta?.made) setFollow({ kind: "rebound", shotSide: side, shotId: e.id });
     } else if (def.type === "FT" && !meta?.made) {
-      setFollow({ kind: "rebound", shotSide: side });
+      setFollow({ kind: "rebound", shotSide: side, shotId: e.id, ft: true });
+    } else if (def.type === "FOUL_DRAWN" && side === "us") {
+      // the matching opponent foul, so their team fouls (and our bonus) are right
+      const f = await log("FOUL", "opp", undefined, { linkedTo: e.id }, undefined, ts);
+      setFollow({ kind: "foul", foulId: f.id, drawnBy: pid });
+    } else if (def.type === "FOUL" && side === "opp") {
+      setFollow({ kind: "foul", foulId: e.id });
     }
     meta = undefined;
   };
@@ -179,29 +197,58 @@ function Logger({ game, players, events, notes, readOnly }: { game: Game; player
     await doAction(def);
   };
 
-  const handleFollow = async (slot: number | "opp"): Promise<boolean> => {
-    if (!follow) return false;
+  const handleFollow = async (slot: number | "opp" | "none"): Promise<boolean> => {
+    if (!follow || follow.kind === "foul") return false;
     if (follow.kind === "assist") {
-      if (slot === "opp") { setFollow(null); return false; }
+      if (slot === "opp" || slot === "none") { setFollow(null); toast(t("Sem assistência")); return slot === "none"; }
       const pid = state.onCourt[slot];
       if (!pid || pid === follow.shooter) return false;
-      await log("AST", "us", pid, { linkedTo: follow.shotId });
+      // the pass comes just before the basket: place it ~1.5 s earlier in the video
+      const shot = events.find((x) => x.id === follow.shotId);
+      await log("AST", "us", pid, { linkedTo: follow.shotId }, undefined, shot ? Math.max(0, shot.videoTs - 1.5) : undefined);
       toast(`${name(pid)} — ${t("Assistência")}`);
       setFollow(null);
       return true;
     }
-    // rebound
+    // rebound (+ how the play went on)
+    const shot = events.find((x) => x.id === follow.shotId);
+    const ts = video.current?.getTime() ?? now;
+    const nextMeta = next ? { next, tags: next === "transicao" ? (["transicao"] as PlayTag[]) : undefined } : {};
+    if (slot === "none") {
+      setFollow(null); setNext(null);
+      return true;
+    }
+    let rebSide: Side;
     if (slot === "opp") {
-      await log("REB", "opp", undefined, { off: follow.shotSide === "opp" });
+      rebSide = "opp";
+      await log("REB", "opp", undefined, { off: follow.shotSide === "opp", linkedTo: follow.shotId, ...nextMeta }, undefined, shot && ts < shot.videoTs ? shot.videoTs + 1 : undefined);
       toast(`${t("Adversário")} — ${follow.shotSide === "opp" ? t("Ressalto Of") : t("Ressalto Def")}`);
     } else {
       const pid = state.onCourt[slot];
       if (!pid) return false;
-      await log("REB", "us", pid, { off: follow.shotSide === "us" });
+      rebSide = "us";
+      await log("REB", "us", pid, { off: follow.shotSide === "us", linkedTo: follow.shotId, ...nextMeta }, undefined, shot && ts < shot.videoTs ? shot.videoTs + 1 : undefined);
       toast(`${name(pid)} — ${follow.shotSide === "us" ? t("Ressalto Of") : t("Ressalto Def")}`);
     }
-    setFollow(null);
+    // carry the context to the next shot/turnover of the team that got the ball
+    const tags: PlayTag[] = [];
+    if (next === "transicao") tags.push("transicao");
+    if (rebSide === follow.shotSide) tags.push("segunda");
+    setCarry(tags.length ? { side: rebSide, tags, until: ts + 30 } : null);
+    setFollow(null); setNext(null);
     return true;
+  };
+
+  const finishFoul = async (skip = false) => {
+    if (follow?.kind !== "foul") return;
+    if (skip) { await db.events.delete(follow.foulId); toast(t("Falta do adversário não registada")); }
+    else {
+      const no = oppNo.trim();
+      const f = events.find((x) => x.id === follow.foulId);
+      if (no) await db.events.update(follow.foulId, { meta: { ...(f?.meta ?? {}), oppNo: no } });
+      toast(no ? t("Falta do adversário nº {n}", { n: no }) : t("Falta do adversário registada"));
+    }
+    setFollow(null); setOppNo("");
   };
 
   const doSub = async (outId: ID, inId: ID) => {
@@ -242,7 +289,7 @@ function Logger({ game, players, events, notes, readOnly }: { game: Game; player
     if (!last) return;
     await db.events.delete(last.id);
     setPendingShot(null);
-    setFollow(null);
+    setFollow(null); setCarry(null);
     toast(t("Anulado: {what}", { what: describe(last, name) }));
   };
 
@@ -271,7 +318,12 @@ function Logger({ game, players, events, notes, readOnly }: { game: Game; player
       return;
     }
     if (k === "?" ) { setHelp((h) => !h); return; }
-    if (k === "escape") { setFollow(null); setPendingShot(null); setPendingLoc(null); setSub(null); setNumBuf(""); setHelp(false); return; }
+    if (k === "escape") {
+      if (follow?.kind === "foul") return finishFoul();
+      if (follow && !pendingShot) { await handleFollow("none"); return; }
+      setFollow(null); setPendingShot(null); setPendingLoc(null); setSub(null); setNumBuf(""); setHelp(false); return;
+    }
+    if (follow?.kind === "foul") return; // typing goes to the number box
 
     if (readOnly || !started) return;
 
@@ -516,6 +568,11 @@ function Logger({ game, players, events, notes, readOnly }: { game: Game; player
         <EventLog events={sorted} players={players} now={now} name={name} video={video} readOnly={readOnly} onSend={readOnly ? undefined : setSending} notes={notes} onSendNote={readOnly ? undefined : setSendingNote} />
       </div>
 
+      {follow && !pendingShot && !readOnly && (
+        <PlayWindow follow={follow} events={events} onCourt={state.onCourt} byId={byId} name={name}
+          next={next} setNext={setNext} oppNo={oppNo} setOppNo={setOppNo}
+          onPick={(slot) => void handleFollow(slot)} onFoul={(skip) => void finishFoul(skip)} />
+      )}
       {help && <HelpOverlay onClose={() => setHelp(false)} />}
       {sendingNote && (
         <FeedbackComposer teamId={game.teamId} players={players} onClose={() => setSendingNote(null)}
@@ -593,6 +650,95 @@ function VideoArea({ game, playerRef, readOnly }: { game: Game; playerRef: React
   );
 }
 
+
+/** The window after a basket, a miss or a foul: assist / rebound / context / opponent number. */
+function PlayWindow({ follow, events, onCourt, byId, name, next, setNext, oppNo, setOppNo, onPick, onFoul }: {
+  follow: NonNullable<Follow>; events: GameEvent[]; onCourt: ID[]; byId: Map<ID, Player>; name: (id?: ID) => string;
+  next: "transicao" | "organizado" | null; setNext: (v: "transicao" | "organizado" | null) => void;
+  oppNo: string; setOppNo: (v: string) => void;
+  onPick: (slot: number | "opp" | "none") => void; onFoul: (skip?: boolean) => void;
+}) {
+  const shot = follow.kind !== "foul" ? events.find((x) => x.id === follow.shotId) : undefined;
+  const drawn = follow.kind === "foul" && follow.drawnBy ? name(follow.drawnBy) : null;
+  const title = follow.kind === "assist" ? t("Cesto de {who} — houve assistência?", { who: name(shot?.playerId) })
+    : follow.kind === "rebound" ? (follow.ft ? t("Lance livre falhado — quem ganhou o ressalto?") : t("Lançamento falhado — quem ganhou o ressalto?"))
+    : drawn ? t("Falta sofrida por {who} — falta de que jogador adversário?", { who: drawn }) : t("Falta do adversário — de que jogador?");
+  const tagger = shot && !(follow.kind === "rebound" && follow.ft) && (
+    <div>
+      <div className="mb-1 text-xs text-muted">{t("Contexto do lançamento")} <span className="opacity-70">{t("(opcional)")}</span></div>
+      <TagPicker value={shot.meta?.tags ?? []} onToggle={(tag) => db.events.update(shot.id, { meta: { ...(shot.meta ?? {}), tags: toggleTag(shot.meta?.tags, tag) } })} />
+    </div>
+  );
+  const slotBtn = (i: number, disabled = false) => {
+    const pid = onCourt[i]; const p = pid ? byId.get(pid) : undefined;
+    return (
+      <button key={i} disabled={disabled || !p} onClick={() => onPick(i)}
+        className="relative rounded-lg border border-line bg-panel px-1 py-2.5 text-center hover:border-brand disabled:opacity-30">
+        <span className="kbd absolute left-1 top-1 pointer-coarse:hidden">{i + 1}</span>
+        <div className="font-mono text-lg font-bold">{p?.number ?? "–"}</div>
+        <div className="truncate text-[11px] text-muted">{p?.name.split(" ")[0] ?? ""}</div>
+      </button>
+    );
+  };
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="card grid w-full max-w-md gap-4 p-4 shadow-2xl">
+        <h3 className="font-semibold">{title}</h3>
+        {follow.kind === "assist" && (
+          <>
+            {tagger}
+            <div>
+              <div className="mb-1 text-xs text-muted">{t("Assistência de")}</div>
+              <div className="grid grid-cols-5 gap-1.5">{[0, 1, 2, 3, 4].map((i) => slotBtn(i, onCourt[i] === follow.shooter))}</div>
+              <button className="btn mt-2 w-full" onClick={() => onPick("none")}>{t("Sem assistência")} <span className="kbd pointer-coarse:hidden">Esc</span></button>
+            </div>
+          </>
+        )}
+        {follow.kind === "rebound" && (
+          <>
+            {tagger}
+            <div>
+              <div className="mb-1 text-xs text-muted">{t("Continuação da jogada")} <span className="opacity-70">{t("(opcional, escolher antes do ressalto)")}</span></div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(["transicao", "organizado"] as const).map((v) => (
+                  <button key={v} aria-pressed={next === v} onClick={() => setNext(next === v ? null : v)}
+                    className={`rounded-lg border px-2 py-2 text-sm ${next === v ? "border-brand bg-brand/15 text-brand" : "border-line text-muted hover:text-fg"}`}>
+                    {v === "transicao" ? t("Transição ofensiva") : t("Ataque organizado")}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="mb-1 text-xs text-muted">{t("Ressalto de")}</div>
+              <div className="grid grid-cols-6 gap-1.5">
+                {[0, 1, 2, 3, 4].map((i) => slotBtn(i))}
+                <button onClick={() => onPick("opp")} className="relative rounded-lg border border-line bg-panel px-1 py-2.5 text-center hover:border-opp">
+                  <span className="kbd absolute left-1 top-1 pointer-coarse:hidden">0</span>
+                  <div className="font-mono text-lg font-bold text-opp">{t("ADV")}</div>
+                  <div className="truncate text-[11px] text-muted">{t("equipa")}</div>
+                </button>
+              </div>
+              <button className="btn mt-2 w-full" onClick={() => onPick("none")}>{t("Sem ressalto (bola fora, falta…)")} <span className="kbd pointer-coarse:hidden">Esc</span></button>
+            </div>
+          </>
+        )}
+        {follow.kind === "foul" && (
+          <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); onFoul(); }}>
+            <label className="text-xs text-muted" htmlFor="opp-no">{t("Nº da camisola (opcional)")}</label>
+            <input id="opp-no" autoFocus className="input text-center font-mono text-2xl" inputMode="numeric" maxLength={3} value={oppNo}
+              onChange={(e) => setOppNo(e.target.value.replace(/[^0-9]/g, ""))}
+              onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); onFoul(); } }} placeholder="—" />
+            <p className="text-[11px] text-muted">{t("A falta conta para as faltas de equipa do adversário. Com o número, ficam também as faltas por jogador.")}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn" onClick={() => onFoul(true)}>{t("Não registar")}</button>
+              <button className="btn btn-primary">{oppNo ? t("Guardar nº {n}", { n: oppNo }) : t("Guardar sem nº")} <span className="kbd pointer-coarse:hidden">Enter</span></button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function HelpOverlay({ onClose }: { onClose: () => void }) {
   const rows: [string, string][] = [

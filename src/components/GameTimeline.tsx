@@ -74,6 +74,10 @@ export function GameTimeline({ game, events, players, notes = [], review = [] }:
       {/* score margin */}
       <div className="px-3 pt-3">
         <div className="mb-1 flex justify-between text-[11px] text-muted"><span>{t("Diferença no marcador")}</span><span>{t("máx. ±{n}", { n: data.maxAbs })}</span></div>
+        <div className="relative">
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex text-[10px] font-medium text-muted">
+          {data.periods.map(([p]) => <span key={p} className="flex-1 pl-1 pt-0.5"><span className="rounded bg-panel/80 px-1">{pl(p)}</span></span>)}
+        </div>
         <svg viewBox={`0 0 ${W} ${H}`} className="h-20 w-full" preserveAspectRatio="none" role="img" aria-label={t("Diferença no marcador ao longo do jogo")}>
           {data.periods.map((_, i) => i > 0 && <line key={i} x1={(i / data.periods.length) * W} x2={(i / data.periods.length) * W} y1={0} y2={H} stroke="var(--color-line)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />)}
           <line x1={0} x2={W} y1={mid} y2={mid} stroke="var(--color-muted)" strokeOpacity={0.5} vectorEffect="non-scaling-stroke" />
@@ -83,11 +87,15 @@ export function GameTimeline({ game, events, players, notes = [], review = [] }:
           <path d={`${path} L${W},${mid} L0,${mid} Z`} fill="var(--color-bad)" fillOpacity={0.18} clipPath="url(#below)" />
           <path d={path} fill="none" stroke="var(--color-fg)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         </svg>
-        <div className="flex text-[10px] text-muted">{data.periods.map(([p]) => <span key={p} className="flex-1 text-center">{pl(p)}</span>)}</div>
+        </div>
       </div>
 
-      {/* one row per period */}
-      <div className="grid gap-1 px-3 py-3">
+      {/* one row per period: x = time inside the period */}
+      <div className="grid gap-1 px-3 pb-3 pt-4">
+        <div className="flex items-center gap-2 text-[11px] text-muted">
+          <span className="w-7 shrink-0" />
+          <span className="flex-1">{t("Cada linha é um período; da esquerda para a direita, o tempo dentro do período (aproximado pelo vídeo).")}</span>
+        </div>
         {data.periods.map(([p, sp]) => {
           const x = (ts: number) => (sp.end > sp.start ? ((ts - sp.start) / (sp.end - sp.start)) * W : 0);
           const evs = data.sorted.filter((e) => e.period === p);
@@ -133,6 +141,16 @@ export function GameTimeline({ game, events, players, notes = [], review = [] }:
             </div>
           );
         })}
+        <div className="flex items-center gap-2" aria-hidden>
+          <span className="w-7 shrink-0" />
+          <div className="relative h-4 min-w-0 flex-1 border-t border-line text-[10px] text-muted">
+            {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+              const m = game.periodMinutes * f;
+              const lbl = `${Math.floor(m)}′${m % 1 ? Math.round((m % 1) * 60) : ""}`;
+              return <span key={f} className={`absolute top-0.5 ${f === 0 ? "" : f === 1 ? "-translate-x-full" : "-translate-x-1/2"}`} style={{ left: `${f * 100}%` }}>{lbl}</span>;
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );

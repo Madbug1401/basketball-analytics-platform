@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CORNER_X, CORNER_Y, RIM, THREE_R } from "@/lib/court";
 import {
-  COURT_LEN, COURT_WID, DEFAULT_MS, PAUSE_MS, along, ballAt, frameAt, posAt, rimFor, transition,
+  COURT_LEN, COURT_WID, DEFAULT_MS, PAUSE_MS, along, ballsAt, forksAt, frameAt, lines, posAt, rimFor, transition,
   type DrillDiagram, type Pt, type Transition,
 } from "@/lib/diagram";
 import { t } from "@/lib/i18n";
@@ -31,7 +31,7 @@ export function projector(court: DrillDiagram["court"]) {
 
 const COL = {
   floor: "var(--dg-floor, #1b2230)", line: "var(--dg-line, #4b5a78)", paint: "var(--dg-paint, #222b3c)",
-  o: "#ff7a1a", oInk: "#0b0e13", x: "#60a5fa", coach: "#e8edf5", cone: "#fbbf24", ball: "#f97316", path: "#e8edf5", pass: "#e8edf5", shot: "#34d399",
+  o: "#ff7a1a", oInk: "#0b0e13", x: "#60a5fa", coach: "#e8edf5", cone: "#fbbf24", ball: "#f97316", path: "#e8edf5", pass: "#e8edf5", shot: "#34d399", option: "#fbbf24",
 };
 
 function HalfLines() {
@@ -133,26 +133,45 @@ export function Arrows({ d, tr, base, to, opacity = 1 }: { d: DrillDiagram; tr: 
     const [x, y] = to(base[id]);
     els.push(<line key={`ss${id}`} x1={x - 10} y1={y - R * S - 4} x2={x + 10} y2={y - R * S - 4} stroke={COL.path} strokeWidth={3} strokeLinecap="round" />);
   }
-  if (tr.pass) {
-    const endOf = (id: string) => tr.moves.find((m) => m.id === id)?.to ?? base[id];
-    const a = base[tr.pass.from], b = endOf(tr.pass.to);
-    if (a && b) {
-      const pts = samplePath(a, b, undefined, to, 2);
-      if (pts.length >= 2) {
-        els.push(<path key="p" d={toD(pts)} fill="none" stroke={COL.pass} strokeWidth={2} strokeDasharray="6 5" />);
-        els.push(<path key="ph" d={headAt(pts[0], pts[pts.length - 1])} fill="none" stroke={COL.pass} strokeWidth={2} strokeLinecap="round" />);
-      }
-    }
-  }
-  if (tr.shot) {
-    const from = tr.moves.find((m) => m.id === tr.shot!.from)?.to ?? base[tr.shot.from];
-    if (from) {
-      const rim = rimFor(d.court, from);
-      const pts = samplePath(from, rim, undefined, to, 2, R * S, 6);
-      els.push(<path key="sh" d={toD(pts)} fill="none" stroke={COL.shot} strokeWidth={2} strokeDasharray="2 5" strokeLinecap="round" />);
-    }
-  }
+  const endOf = (id: string) => tr.moves.find((m) => m.id === id)?.to ?? base[id];
+  tr.passes.forEach((ps, k) => {
+    const a = base[ps.from], b = endOf(ps.to);
+    if (!a || !b) return;
+    const pts = samplePath(a, b, undefined, to, 2);
+    if (pts.length < 2) return;
+    els.push(<path key={`p${k}`} d={toD(pts)} fill="none" stroke={COL.pass} strokeWidth={2} strokeDasharray="6 5" />);
+    els.push(<path key={`ph${k}`} d={headAt(pts[0], pts[pts.length - 1])} fill="none" stroke={COL.pass} strokeWidth={2} strokeLinecap="round" />);
+  });
+  tr.shots.forEach((sh, k) => {
+    const from = endOf(sh.from);
+    if (!from) return;
+    const rim = rimFor(d.court, from);
+    const pts = samplePath(from, rim, undefined, to, 2, R * S, 6);
+    els.push(<path key={`sh${k}`} d={toD(pts)} fill="none" stroke={COL.shot} strokeWidth={2} strokeDasharray="2 5" strokeLinecap="round" />);
+  });
   return <g opacity={opacity} pointerEvents="none">{els}</g>;
+}
+
+/** Passing options of one moment: amber dashed arrows numbered 1, 2… (the ball doesn't move). */
+export function Options({ options, pos, to }: { options: [string, string][]; pos: Record<string, Pt>; to: (p: Pt) => Pt }) {
+  return (
+    <g pointerEvents="none">
+      {options.map(([a, b], k) => {
+        if (!pos[a] || !pos[b]) return null;
+        const pts = samplePath(pos[a], pos[b], undefined, to, 2, R * S + 3, R * S + 4);
+        if (pts.length < 2) return null;
+        const m: Pt = [(pts[0][0] + pts[pts.length - 1][0]) / 2, (pts[0][1] + pts[pts.length - 1][1]) / 2];
+        return (
+          <g key={k}>
+            <path d={toD(pts)} fill="none" stroke={COL.option} strokeWidth={2} strokeDasharray="3 4" />
+            <path d={headAt(pts[0], pts[pts.length - 1])} fill="none" stroke={COL.option} strokeWidth={2} strokeLinecap="round" />
+            <circle cx={m[0]} cy={m[1]} r={8} fill="#0b0e13" stroke={COL.option} strokeWidth={1.5} />
+            <text x={m[0]} y={m[1] + 3.5} textAnchor="middle" fontSize={10} fontWeight={700} fill={COL.option}>{k + 1}</text>
+          </g>
+        );
+      })}
+    </g>
+  );
 }
 
 /* ---------- pieces ---------- */
@@ -195,14 +214,15 @@ export function DiagramFrame({ d, step, t: tt = 0, showNext = true, children, sv
   const base: Record<string, Pt> = {};
   if (arrowsFor !== null) for (const p of d.pieces) { const q = posAt(d, arrowsFor - 1, p.id); if (q) base[p.id] = q; }
   const tr = arrowsFor !== null ? transition(d, arrowsFor) : null;
-  const holder = ballAt(d, moving ? step - 1 : step);
+  const opts = !moving ? d.steps[step]?.options : undefined;
   return (
     <svg ref={svgRef} viewBox={`-6 -6 ${pr.w + 12} ${pr.h + 12}`} className={`block w-full touch-none select-none ${className}`}
       role="img" aria-label={label ?? t("Animação do exercício")} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
       <CourtLines court={d.court} />
-      {tr && showNext && <Arrows d={d} tr={tr} base={base} to={pr.to} opacity={moving ? 0.35 : 0.9} />}
+      {tr && showNext && <Arrows d={d} tr={tr} base={base} to={pr.to} opacity={moving ? 0.35 : opts?.length ? 0.45 : 0.9} />}
+      {opts && opts.length > 0 && <Options options={opts} pos={f.pos} to={pr.to} />}
       {d.pieces.map((p) => f.pos[p.id] && <Piece key={p.id} kind={p.kind} label={p.label} at={pr.to(f.pos[p.id])} />)}
-      {moving ? f.ball && <Ball at={pr.to(f.ball)} /> : holder && f.pos[holder] && <Ball at={pr.to(f.pos[holder])} />}
+      {moving ? f.balls.map((b, k) => <Ball key={k} at={pr.to(b)} />) : ballsAt(d, step).map((h) => f.pos[h] && <Ball key={h} at={pr.to(f.pos[h])} />)}
       {children}
     </svg>
   );
@@ -211,17 +231,24 @@ export function DiagramFrame({ d, step, t: tt = 0, showNext = true, children, sv
 /* ---------- player with controls ---------- */
 
 const SPEEDS = [0.5, 1, 1.5] as const;
+/** wall clock (outside components: only called from handlers) */
+const clock = () => performance.now();
 
-export function DrillAnimation({ d, autoPlay = false, compact = false, className = "", onExpand }: {
+export function DrillAnimation({ d: full, autoPlay = false, compact = false, className = "", onExpand }: {
   d: DrillDiagram; autoPlay?: boolean; compact?: boolean; className?: string; onExpand?: () => void;
 }) {
+  const all = useMemo(() => lines(full), [full]);
+  const branched = all.length > 1;
+  const [li, setLi] = useState(0);
+  const line = all[Math.min(li, all.length - 1)];
+  const d = line.d;
   const last = d.steps.length - 1;
   const reduced = useMemo(() => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, []);
   const [step, setStep] = useState(0);
   const [tt, setTt] = useState(1);
   const [playing, setPlaying] = useState(autoPlay && !reduced && last > 0);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
-  const st = useRef({ step: 0, t: 1, pauseUntil: 0 });
+  const st = useRef({ step: 0, t: 1, pauseUntil: 0, li: 0 });
 
   useEffect(() => {
     if (!playing) return;
@@ -229,37 +256,79 @@ export function DrillAnimation({ d, autoPlay = false, compact = false, className
     const tick = (now: number) => {
       const dt = (now - prev) * speed; prev = now;
       const s = st.current;
+      const ld = all[s.li].d, lastS = ld.steps.length - 1;
       if (s.t >= 1) {
         if (now < s.pauseUntil) { raf = requestAnimationFrame(tick); return; }
-        // next move (loop back to the start after a longer pause)
-        if (s.step >= last) { s.step = 0; s.t = 1; s.pauseUntil = now + PAUSE_MS * 2 / speed; setStep(0); setTt(1); raf = requestAnimationFrame(tick); return; }
+        if (s.step >= lastS) {
+          // end of this line: play the next option from its decision point, then start over
+          const nx = s.li + 1 < all.length ? s.li + 1 : 0;
+          s.li = nx; s.step = nx === 0 ? 0 : all[nx].from; s.t = 1; s.pauseUntil = now + (PAUSE_MS * 2) / speed;
+          setLi(nx); setStep(s.step); setTt(1);
+          raf = requestAnimationFrame(tick); return;
+        }
         s.step += 1; s.t = 0;
       }
-      s.t = Math.min(1, s.t + dt / (d.steps[s.step].ms ?? DEFAULT_MS));
-      if (s.t >= 1) s.pauseUntil = now + PAUSE_MS / speed;
+      s.t = Math.min(1, s.t + dt / (ld.steps[s.step].ms ?? DEFAULT_MS));
+      // a decision point or passing options: a longer pause so they can be read
+      const hold = forksAt(full, s.step).length || ld.steps[s.step].options?.length ? 3 : 1;
+      if (s.t >= 1) s.pauseUntil = now + (PAUSE_MS * hold) / speed;
       setStep(s.step); setTt(s.t);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, speed, last, d]);
+  }, [playing, speed, all, full]);
 
-  const go = (i: number) => { setPlaying(false); const n = Math.max(0, Math.min(last, i)); st.current = { step: n, t: 1, pauseUntil: 0 }; setStep(n); setTt(1); };
+  const go = (i: number) => { setPlaying(false); const n = Math.max(0, Math.min(last, i)); st.current = { ...st.current, step: n, t: 1, pauseUntil: 0 }; setStep(n); setTt(1); };
+  const pickLine = (k: number) => {
+    const n = Math.min(step, all[k].d.steps.length - 1);
+    st.current = { step: n, t: 1, pauseUntil: clock() + 300, li: k };
+    setLi(k); setStep(n); setTt(1);
+  };
   const toggle = () => {
     if (playing) { setPlaying(false); return; }
-    if (st.current.step >= last && st.current.t >= 1) { st.current = { step: 0, t: 1, pauseUntil: performance.now() + 250 }; setStep(0); setTt(1); }
+    if (st.current.step >= last && st.current.t >= 1) { st.current = { ...st.current, step: 0, t: 1, pauseUntil: performance.now() + 250 }; setStep(0); setTt(1); }
     setPlaying(true);
   };
   // example notes are in the dictionary; a coach's own note is shown as written
   const raw = d.steps[step]?.note;
   const note = raw && !raw.includes("|") ? t(raw) : raw;
+  // at a decision point (the main step where branches start) offer the options
+  const mainUpTo = li === 0 ? last : all[li].from;
+  const atFork = step <= mainUpTo && forksAt(full, step).length > 0 && tt >= 1;
+  const letter = (k: number) => String.fromCharCode(65 + k);
+  const lineLabel = (k: number) => {
+    const nm = all[k].name ? (all[k].name.includes("|") ? all[k].name : t(all[k].name)) : k === 0 ? t("Principal") : "";
+    return `${letter(k)}${nm ? ` — ${nm}` : ""}`;
+  };
+  // the main line only counts as an option at the fork if it goes on after it
+  const forkLines = atFork ? all.map((l, k) => ({ l, k })).filter(({ l, k }) => (k === 0 ? l.d.steps.length - 1 > step : l.from === step)) : [];
 
   return (
     <div className={`grid gap-2 ${className}`}>
-      <div className="overflow-hidden rounded-lg border border-line">
+      {branched && !compact && (
+        <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label={t("Opções do exercício")}>
+          {all.map((_, k) => (
+            <button key={k} type="button" role="tab" aria-selected={k === li} onClick={() => pickLine(k)}
+              className={`rounded-full border px-2.5 py-1 text-xs ${k === li ? "border-brand bg-brand/15 text-brand" : "border-line text-muted hover:text-fg"}`}>
+              {lineLabel(k)}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="relative overflow-hidden rounded-lg border border-line">
         <DiagramFrame d={d} step={step} t={tt} />
+        {atFork && !playing && forkLines.length > 1 && !compact && (
+          <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-black/70 p-2 text-xs text-white">
+            <span className="font-medium">{t("Decisão:")}</span>
+            {forkLines.map(({ k }) => (
+              <button key={k} type="button" className="rounded-full border border-white/40 px-2.5 py-1 hover:bg-white/15" onClick={() => { pickLine(k); setPlaying(true); }}>{lineLabel(k)}</button>
+            ))}
+          </div>
+        )}
       </div>
       {!compact && (note ? <p className="min-h-5 text-sm">{note}</p> : <p className="min-h-5 text-xs text-muted">{step === 0 ? t("Posição inicial") : ""}</p>)}
+      {!compact && d.steps[step]?.options?.length ? <p className="-mt-1 text-xs text-[#fbbf24]">{t("Opções de passe: {list}", { list: d.steps[step].options!.map(([, b], k) => `${k + 1} → ${pieceName(d, b)}`).join(" · ") })}</p> : null}
       {last > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" className="btn btn-primary h-9 min-w-9 px-3" onClick={toggle} aria-label={playing ? t("Pausa") : t("Reproduzir")}>{playing ? "❚❚" : "▶"}</button>
@@ -276,6 +345,11 @@ export function DrillAnimation({ d, autoPlay = false, compact = false, className
     </div>
   );
 }
+
+const pieceName = (d: DrillDiagram, id: string) => {
+  const p = d.pieces.find((x) => x.id === id);
+  return p ? (p.kind === "x" ? `X${p.label ?? ""}` : p.kind === "c" ? (p.label || "T") : `O${p.label ?? ""}`) : "?";
+};
 
 /** Full-screen view (to show the drill to the players at practice). */
 export function DrillAnimationModal({ d, title, onClose }: { d: DrillDiagram; title: string; onClose: () => void }) {

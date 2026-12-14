@@ -3,7 +3,7 @@
    Half court: x 0–15 across, y 0–14 from our baseline (rim at 7.5, 1.6).
    Full court: y 0–28 (our rim near y 1.6, the other near y 26.4). */
 
-import { build, type DrillDiagram } from "./diagram";
+import { build, withBranches, type DrillDiagram } from "./diagram";
 import { L } from "./i18n";
 
 // handy half-court spots
@@ -174,6 +174,43 @@ export const DIAGRAM_EXAMPLES: DiagramExample[] = [
       { o1: [11.8, 3.4], _ms: 1700, _note: L("Lateral para a direita até ao outro cone.") },
       { o1: [7.5, 3.4], _ms: 1100, _note: L("Volta ao meio.") },
       { o1: [7.5, 12.6], _ms: 1500, _note: L("Corrida de costas até à partida. Cronometrar.") },
+    ]),
+  },
+  {
+    key: "offscreen", name: L("Bloqueio indireto: Curl ou Blast"),
+    diagram: withBranches(
+      build("half", [
+        { o1: [7.5, 8.8], o2: [3.0, 1.8], o3: [4.8, 5.6], x1: [7.5, 7.6], x2: [3.8, 2.5], x3: [5.4, 4.9], _ball: "o1",
+          _note: L("O3 vai fazer um bloqueio indireto (para baixo) a O2.") },
+        { o3: [3.5, 3.4], x3: [4.3, 3.9], _screen: ["o3"], _note: L("Bloqueio indireto de O3 para O2.") },
+        { o2: [2.7, 3.9, "~", 2.2, 2.9], x2: [2.5, 3.1], _note: L("O2 sai do bloqueio e lê o defensor: é aqui que escolhe.") },
+        { o2: [6.2, 2.6, "~", 4.6, 5.0], x2: [4.6, 3.6], o3: [3.6, 5.6], _note: L("Curl Cut: o defensor segue por trás — O2 contorna o bloqueador e corta para o cesto.") },
+        { _ball: "o2", _note: L("Passe de O1 para O2 a caminho do cesto.") },
+        { _shot: true, _ms: 1000, _note: L("Finalização perto do aro.") },
+      ]),
+      L("Curl Cut"),
+      [{
+        name: L("Blast Cut"), from: 2,
+        steps: build("half", [
+          { o2: [2.4, 7.2, "~", 1.9, 5.3], x2: [3.2, 4.6], o3: [5.6, 2.4], x3: [4.6, 3.2],
+            _opts: [["o1", "o2"], ["o1", "o3"]],
+            _note: L("Blast Cut: o defensor passa por baixo — O2 sai disparado para o perímetro. O1 tem duas opções de passe: 1 O2 aberto, 2 O3 a rolar.") },
+          { _ball: "o2", _note: L("Passe para O2 fora.") },
+          { _shot: true, _ms: 1000, _note: L("Lançamento de O2 em posição exterior.") },
+        ]),
+      }],
+    ),
+  },
+  {
+    key: "twoballs", name: L("Lançamento a 2 bolas com passadores"),
+    diagram: build("half", [
+      { o1: [2.4, 6.4], o2: [12.6, 6.4], o3: [5.6, 2.8], o4: [9.4, 2.8], _balls: ["o3", "o4"],
+        _note: L("Dois atiradores e dois passadores, cada passador com uma bola.") },
+      { _balls: ["o1", "o2"], _ms: 900, _note: L("Os dois passes saem ao mesmo tempo.") },
+      { _shots: ["o1", "o2"], _balls: [], _ms: 1000, _note: L("Lançam os dois.") },
+      { o1: [4.4, 8.4, "~", 2.6, 8.6], o2: [10.6, 8.4, "~", 12.4, 8.6], o3: [6.6, 2.2], o4: [8.4, 2.2], _balls: ["o3", "o4"], _note: L("Os passadores apanham o ressalto e os atiradores mudam de posição.") },
+      { _balls: ["o1", "o2"], _ms: 900 },
+      { _shots: ["o1", "o2"], _balls: [], _ms: 1000, _note: L("Ao fim de 10 lançamentos trocam passadores e atiradores.") },
     ]),
   },
 ];

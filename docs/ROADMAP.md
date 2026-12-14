@@ -94,6 +94,14 @@
 - [x] Avaliação do treino pelos jogadores (nota 1–5 e "o que melhorar")
 - [ ] Duração real, pausas e cronómetro por exercício · várias posições por jogador
 
+## v0.13 — Sugestões do Melvyn (registo, análise, relatórios, animações)
+- [x] Timeline: eixo de tempo nas linhas por período; rótulos dos períodos dentro do gráfico da diferença
+- [x] Registo por vídeo com janelas: assistência ligada ao cesto (1,5 s antes), ressalto + contexto + continuação, falta sofrida → falta do adversário com nº
+- [x] Box score por período e por parte; comparação entre períodos; faltas do adversário por jogador
+- [x] Relatório do jogo e relatório individual em PDF
+- [x] Animações: várias bolas, opções de passe, ramificações com ponto de decisão; exemplos "Bloqueio indireto: Curl ou Blast" e "Lançamento a 2 bolas"
+- [ ] Modo ao vivo (banco) com as mesmas janelas · estatísticas completas por jogador adversário
+
 ## Fase 3: vídeo
 - [x] Clips/playlist: "todos os turnovers do #7" → sequência de jogadas (v0.2)
 - [x] Marcadores e notas no vídeo (v0.6)

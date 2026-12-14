@@ -110,6 +110,8 @@ export interface GameEvent {
     lineup?: ID[];
     linkedTo?: ID; // e.g. an assist linked to the shot it created
     tags?: PlayTag[]; // play context (transition, pick & roll…)
+    oppNo?: string; // jersey number of the opponent player (fouls)
+    next?: "transicao" | "organizado"; // after a rebound: how the play continued
   };
   createdAt: number;
 }

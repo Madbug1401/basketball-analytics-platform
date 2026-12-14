@@ -24,7 +24,7 @@ Precisas do Node 20 ou mais recente.
 
 Para gerar outra variação: `node scripts/gerar-dados-teste.mjs dados-teste/outra.json 42 2026-10-15` (seed e "hoje").
 
-## O que já faz (v0.12)
+## O que já faz (v0.13)
 
 | Área | Funcionalidades |
 |---|---|
@@ -38,11 +38,14 @@ Para gerar outra variação: `node scripts/gerar-dados-teste.mjs dados-teste/out
 | **Partilhar** | Imagem do jogo (1080×1350) com resultado, parciais, líderes e box score para WhatsApp/Instagram · resumo em texto |
 | **Agenda** | Treinos e jogos com hora, concentração e local · convocatória (rascunho/publicada) · cada jogador responde "vou / talvez / não posso" com nota · resumo de quem vem · mensagem pronta para o WhatsApp · respostas visíveis na folha de presenças |
 | **Feedback** | O treinador envia a um jogador uma nota com a jogada do vídeo (botão ➤ no registo) · o jogador vê a jogada no telemóvel (YouTube/link) e fica marcado como "visto" |
+| **Registo por vídeo (janelas)** | Depois de um cesto abre uma janela ao centro: assistência (um dos 5 ou "Sem assistência", colocada 1,5 s antes do cesto) e contexto · lançamento falhado: contexto, continuação (transição / ataque organizado) e quem ganhou o ressalto; a 2.ª oportunidade e a transição passam sozinhas para o lançamento seguinte · falta sofrida cria a falta do adversário (conta para as faltas de equipa e o bónus), com o nº da camisola opcional · atalhos de teclado iguais |
+| **Box score por período** | Jogo, cada período, 1.ª e 2.ª parte (também os números do adversário) · comparação lado a lado com o melhor e o pior período · faltas do adversário por nº |
+| **Relatórios PDF** | Relatório do jogo (parciais, equipa vs adversário, box score, comparação por período, zonas de lançamento, leitura do jogo, aspetos a rever) e relatório individual de cada jogador (números, produção por período, zonas, comparação com a média) · "Descarregar PDF / Imprimir" em A4 |
 | **Treino realizado** | No plano de cada treino, toca no número do exercício para ▶ iniciado e ✓ concluído; ⊘ não realizado com motivo; ✎ nota · "Previsto vs realizado" com o que ficou por fazer · funciona sem rede |
 | **Avaliação do treino** | Depois do esforço (1–10), o jogador dá uma nota ao treino (1–5 ★) e pode escrever o que quer que melhore · só a equipa técnica vê · a equipa técnica recebe notificação dos comentários e vê média, distribuição e comentários na página do treino |
 | **Resumo semanal** | Em Treinos: presenças e faltas da semana, conteúdos trabalhados, o que ficou adiado, a nota dos jogadores e o próximo foco para os 3 treinos seguintes · copiar para o WhatsApp |
 | **Listas** | Editar ✎ e apagar 🗑 diretamente nas listas de Agenda, Jogos e Treinos; a confirmação diz o que é apagado · ordenar o Plantel (nome, posição, ano, altura) e todas as colunas das estatísticas, com "Ordenar por" no telemóvel |
-| **Animações dos exercícios** | Cada exercício pode ter um campo animado (meio campo ou campo inteiro) com atacantes, defensores, treinador, cones e bola · passos com deslocamentos (retos ou em curva), drible, passe, bloqueio e lançamento, deduzidos do que muda entre passos · editor: arrastar peças, escolher quem tem a bola, nota por passo · 15 exemplos prontos (5 lançamentos, Mikan, box-out, estrela, pick & roll, shell drill, 3x2, pressão, T-test…) · ▶ no cartão do exercício e no plano do treino |
+| **Animações dos exercícios** | Várias bolas ao mesmo tempo · opções de passe numeradas · ramificações (ex.: Curl Cut / Blast Cut a partir do mesmo bloqueio), com escolha no ponto de decisão · Cada exercício pode ter um campo animado (meio campo ou campo inteiro) com atacantes, defensores, treinador, cones e bola · passos com deslocamentos (retos ou em curva), drible, passe, bloqueio e lançamento, deduzidos do que muda entre passos · editor: arrastar peças, escolher quem tem a bola, nota por passo · 15 exemplos prontos (5 lançamentos, Mikan, box-out, estrela, pick & roll, shell drill, 3x2, pressão, T-test…) · ▶ no cartão do exercício e no plano do treino |
 | **Planeador de treinos** | Biblioteca de exercícios (17 de base, categorias incluindo Finalização e Drible, várias por exercício) · filtrar por categoria ao montar o plano · plano de cada treino com minutos · sugestões a partir dos jogos (perdas, lances livres, ressalto, pressão…) · tempo por área na época |
 | **Scouting** | Notas e jogadores a vigiar por adversário · chaves do jogo automáticas · relatório pré-jogo em imagem/texto |
 | **Quintetos** | Saldo por 100 posses de quintetos, duplas e trios · equipa com/sem cada jogador · gestão de minutos com alertas de carga |

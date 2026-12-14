@@ -79,4 +79,7 @@ body {
   @page { size: A4 landscape; margin: 10mm; }
   .overflow-x-auto { overflow: visible !important; }
   .tbl { font-size: 11px; }
+  .report { page: report; max-width: none !important; gap: 10px !important; }
+  .report .card { box-shadow: none; }
 }
+@page report { size: A4 portrait; margin: 12mm; }

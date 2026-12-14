@@ -8,7 +8,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/lib/db";
 import { DeleteGameButton } from "@/components/DeleteGame";
 import { fmtPct, fmtTs, gameStats, possessions, reb, type Line } from "@/lib/stats";
-import { BoxTable, sortRows } from "@/components/BoxScore";
+import { sortRows } from "@/components/BoxScore";
 import { ShotQuality } from "@/components/ShotQuality";
 import { zoneModel } from "@/lib/shotQuality";
 import { gameInsights, type Insight } from "@/lib/insights";
@@ -23,6 +23,7 @@ import { GamePlan } from "@/components/GamePlan";
 import { RotationPlanner } from "@/components/RotationPlanner";
 import { PlayerReports } from "@/components/PlayerReport";
 import { GameTimeline } from "@/components/GameTimeline";
+import { OppFouls, PeriodCompare, SegmentedBox } from "@/components/PeriodStats";
 import { possessions as countPossessions } from "@/lib/possessions";
 import { reviewItems } from "@/lib/review";
 import { L, locale, t } from "@/lib/i18n";
@@ -88,7 +89,7 @@ export function GamePage() {
           </div>
           <div className="grid w-full grid-cols-2 gap-2 whitespace-nowrap sm:flex sm:w-auto print:hidden">
             {shareData && <button className="btn btn-primary" onClick={() => setSharing(true)}>{t("Partilhar")}</button>}
-            <button className="btn" onClick={() => window.print()}>{t("Imprimir")}</button>
+            <Link className="btn" href={`/jogos/${id}/relatorio`}>{t("Relatório PDF")}</Link>
             {access.canEdit && <Link href={`/jogos/${id}/ao-vivo`} className={`btn ${game.video.kind === "none" ? "btn-primary" : ""}`}>{t("Ao vivo")}</Link>}
             {access.canEdit && <Link href={`/jogos/${id}/logger`} className={`btn ${game.video.kind === "none" ? "" : "btn-primary"}`}>{game.video.kind === "none" ? t("Registo") : t("Abrir registo")}</Link>}
             {access.canEdit && <DeleteGameButton game={game} className={shareData ? "col-span-2 sm:col-span-1" : ""} onDeleted={() => router.push("/jogos")} />}
@@ -122,6 +123,8 @@ export function GamePage() {
             <TeamCompare us={stats.us} opp={stats.opp} opponent={game.opponent} poss={(() => { const ps = countPossessions(events); return { us: ps.filter((p) => p.side === "us").length, opp: ps.filter((p) => p.side === "opp").length }; })()} />
           </div>
 
+          <OppFouls events={events} opponent={game.opponent} />
+
           {access.canEdit && <ReviewList game={game} events={events} players={players} />}
 
           <GameTimeline game={game} events={events} players={players} notes={access.canEdit ? notes ?? [] : []} review={access.canEdit ? review : []} />
@@ -152,10 +155,8 @@ export function GamePage() {
 
           {insights.length > 0 && <Report insights={insights} gameId={id} />}
 
-          <section>
-            <h2 className="mb-3 text-lg font-semibold">{t("Box score")}</h2>
-            <BoxTable rows={rows} total={stats.us} />
-          </section>
+          <SegmentedBox game={game} events={events} players={players} />
+          <PeriodCompare game={game} events={events} />
 
           <div className="grid gap-4 lg:grid-cols-2">
             <PossessionTable games={[{ events }]} opponent={game.opponent} />

@@ -69,8 +69,8 @@ export function BoxTable({
   );
   return (
     <div className="card overflow-x-auto">
-      <div className="flex items-center gap-2 border-b border-line px-3 py-2 sm:hidden"><SortPicker cols={cols} sort={sort} className="w-full" /></div>
-      {sort.s && <div className="hidden border-b border-line px-3 py-1.5 sm:block"><SortNote cols={cols} sort={sort} /></div>}
+      <div className="flex items-center gap-2 border-b border-line px-3 py-2 sm:hidden print:hidden"><SortPicker cols={cols} sort={sort} className="w-full" /></div>
+      {sort.s && <div className="hidden border-b border-line px-3 py-1.5 sm:block print:hidden"><SortNote cols={cols} sort={sort} /></div>}
       <table className="tbl">
         <thead>
           <tr>
