@@ -102,6 +102,11 @@
 - [x] Animações: várias bolas, opções de passe, ramificações com ponto de decisão; exemplos "Bloqueio indireto: Curl ou Blast" e "Lançamento a 2 bolas"
 - [ ] Modo ao vivo (banco) com as mesmas janelas · estatísticas completas por jogador adversário
 
+## v0.15 — Perfil do jogador
+- [x] Novo perfil com mixtape das jogadas, último jogo, recordes, conquistas, objetivos e separadores (jogadas, estatísticas, físico, mensagens)
+- [x] Highlights na vertical com zoom e grafismo, sem os menus do YouTube; enquadramento por clipe
+- [ ] Foto do jogador · partilhar a mixtape (vídeo exportado)
+
 ## v0.14 — Highlights (fase 1)
 - [x] Feed automático de highlights a partir dos jogos com vídeo online; destacar/esconder; avisar os jogadores
 - [ ] Fase 2: reações dos jogadores e jogada da semana (tabela nova)

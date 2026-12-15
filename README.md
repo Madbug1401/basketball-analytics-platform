@@ -24,7 +24,7 @@ Precisas do Node 20 ou mais recente.
 
 Para gerar outra variação: `node scripts/gerar-dados-teste.mjs dados-teste/outra.json 42 2026-10-15` (seed e "hoje").
 
-## O que já faz (v0.14)
+## O que já faz (v0.15)
 
 | Área | Funcionalidades |
 |---|---|
@@ -38,6 +38,7 @@ Para gerar outra variação: `node scripts/gerar-dados-teste.mjs dados-teste/out
 | **Partilhar** | Imagem do jogo (1080×1350) com resultado, parciais, líderes e box score para WhatsApp/Instagram · resumo em texto |
 | **Agenda** | Treinos e jogos com hora, concentração e local · convocatória (rascunho/publicada) · cada jogador responde "vou / talvez / não posso" com nota · resumo de quem vem · mensagem pronta para o WhatsApp · respostas visíveis na folha de presenças |
 | **Feedback** | O treinador envia a um jogador uma nota com a jogada do vídeo (botão ➤ no registo) · o jogador vê a jogada no telemóvel (YouTube/link) e fica marcado como "visto" |
+| **Perfil do jogador** | Cartão com número, médias e conquistas · **Mixtape**: todas as jogadas do jogador juntas num só vídeo (as destacadas e as mais espetaculares primeiro, top 12 ou todas), com barras tipo stories, etiqueta da jogada e vertical no telemóvel · último jogo com relatório PDF · recordes da época · conquistas (estreia, primeiro triplo, 10+/20+ pontos, duplo-duplo, 5+ assistências, 8+ ressaltos, 3+ roubos, 2+ desarmes, sem perdas, assiduidade 90%+, destaque do treinador) · objetivos · separadores Jogadas, Estatísticas, Físico e Mensagens (estes dois só para o próprio e a equipa técnica) · "O meu perfil" no menu do jogador |
 | **Highlights** | Feed vertical tipo reels com as jogadas de cada jogador, cortadas automaticamente dos jogos registados com vídeo no YouTube ou link direto (triplos, cesto e falta, ressalto ofensivo e cesto, cestos, assistências, roubos, desarmes) · no telemóvel ao alto o vídeo fica na vertical com zoom lento no lance, etiqueta da jogada a aparecer no momento certo, barra de progresso e nome do jogador; sem os menus do YouTube · a equipa técnica acerta o enquadramento ◀ ▶ de cada clipe · desliza para o clipe seguinte, começa sem som (um toque liga) · filtros por jogador e por jogo, "Os meus" para o jogador · equipa técnica destaca ⭐ (aparece primeiro) ou esconde · "Avisar os jogadores" envia a cada um quantas jogadas novas tem · atalho no perfil do jogador |
 | **Registo por vídeo (janelas)** | Depois de um cesto abre uma janela ao centro: assistência (um dos 5 ou "Sem assistência", colocada 1,5 s antes do cesto) e contexto · lançamento falhado: contexto, continuação (transição / ataque organizado) e quem ganhou o ressalto; a 2.ª oportunidade e a transição passam sozinhas para o lançamento seguinte · falta sofrida cria a falta do adversário (conta para as faltas de equipa e o bónus), com o nº da camisola opcional · atalhos de teclado iguais |
 | **Box score por período** | Jogo, cada período, 1.ª e 2.ª parte (também os números do adversário) · comparação lado a lado com o melhor e o pior período · faltas do adversário por nº |

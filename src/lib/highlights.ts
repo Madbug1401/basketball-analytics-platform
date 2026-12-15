@@ -22,6 +22,8 @@ export interface Highlight {
   partner?: ID;
   star: boolean;
   weight: number;
+  /** upright cut: where the play is across the frame (set by the staff) */
+  focus?: number;
 }
 
 export const HL_LABEL: Record<HLKind, string> = {
@@ -46,7 +48,7 @@ export function gameHighlights(game: Game, events: GameEvent[], withHidden = fal
     const star = e.meta?.hl === "star";
     const clip = (kind: HLKind, weight: number, extra: Partial<Highlight> = {}): Highlight => ({
       id: e.id, gameId: game.id, playerId: e.playerId!, kind, ts: e.videoTs, period: e.period,
-      start: Math.max(0, e.videoTs - BEFORE), end: e.videoTs + AFTER, star, weight: weight + (star ? 10 : 0), ...extra,
+      start: Math.max(0, e.videoTs - BEFORE), end: e.videoTs + AFTER, star, weight: weight + (star ? 10 : 0), focus: e.meta?.hlx, ...extra,
     });
     if (e.type === "SHOT" && e.meta?.made) {
       const and1 = evs.some((o) => o.type === "FOUL_DRAWN" && o.playerId === e.playerId && Math.abs(o.videoTs - e.videoTs) <= 3);

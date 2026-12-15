@@ -90,6 +90,7 @@ function Inner({ children }: { children: ReactNode }) {
   else body = <Onboarding onCreated={setTeamId} />;
 
   const links = [
+    ...(team && access.isPlayer && access.playerId ? [{ href: `/jogadores/${access.playerId}`, label: L("O meu perfil") }] : []),
     ...(team ? nav : []),
     ...(profile?.isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
   ];
